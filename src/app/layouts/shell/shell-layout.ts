@@ -9,6 +9,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
 
 interface NavigationItem {
   readonly label: string;
@@ -23,6 +24,9 @@ interface NavigationItem {
   host: { '(document:keydown.escape)': 'onEscape()' },
 })
 export class ShellLayout {
+  private readonly router = inject(Router);
+  protected readonly auth = inject(AuthService);
+
   protected readonly navigationItems: readonly NavigationItem[] = [
     { label: 'Dashboard', path: '/dashboard' },
   ];
@@ -31,14 +35,20 @@ export class ShellLayout {
   private readonly menuButton = viewChild.required<ElementRef<HTMLButtonElement>>('menuButton');
 
   constructor() {
-    inject(Router)
-      .events.pipe(
+    this.router.events
+      .pipe(
         filter((event) => event instanceof NavigationEnd),
         takeUntilDestroyed(),
       )
       .subscribe(() => {
         this.closeMenu();
       });
+  }
+
+  protected signOut(): void {
+    this.auth.logout().subscribe(() => {
+      void this.router.navigate(['/login']);
+    });
   }
 
   protected toggleMenu(): void {

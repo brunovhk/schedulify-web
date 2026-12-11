@@ -1,0 +1,39 @@
+<h1 class="text-2xl font-semibold text-slate-900">Sign in</h1>
+
+<form class="mt-6 space-y-4" novalidate [formGroup]="form" (ngSubmit)="submit()">
+  <div>
+    <label for="email" class="block text-sm font-medium text-slate-700">Email</label>
+    <input
+      id="email"
+      type="email"
+      autocomplete="username"
+      formControlName="email"
+      class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+      [attr.aria-invalid]="errorFor('email') !== null"
+      aria-describedby="email-error"
+    />
+    <p id="email-error" class="mt-1 text-sm text-red-700">{{ errorFor('email') }}</p>
+  </div>
+
+  <div>
+    <label for="password" class="block text-sm font-medium text-slate-700">Password</label>
+    <input
+      id="password"
+      type="password"
+      autocomplete="current-password"
+      formControlName="password"
+      class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+      [attr.aria-invalid]="errorFor('password') !== null"
+      aria-describedby="password-error"
+    />
+    <p id="password-error" class="mt-1 text-sm text-red-700">{{ errorFor('password') }}</p>
+  </div>
+
+  <button
+    type="submit"
+    class="w-full rounded-md bg-slate-900 px-3 py-2 font-medium text-white disabled:opacity-60"
+    [disabled]="isSubmitting()"
+  >
+    {{ isSubmitting() ? 'Signing in…' : 'Sign in' }}
+  </button>
+</form>
