@@ -1,16 +1,27 @@
 <div class="flex min-h-screen flex-col bg-slate-50">
   <header class="flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4">
     <span class="text-lg font-semibold text-slate-900">Schedulify</span>
-    <button
-      #menuButton
-      type="button"
-      class="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 md:hidden"
-      aria-controls="primary-navigation"
-      [attr.aria-expanded]="isMenuOpen()"
-      (click)="toggleMenu()"
-    >
-      Menu
-    </button>
+    <div class="flex items-center gap-3">
+      <span class="hidden text-sm text-slate-600 sm:inline">{{ auth.user()?.name }}</span>
+      <button
+        type="button"
+        class="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 disabled:opacity-60"
+        [disabled]="auth.isLoading()"
+        (click)="signOut()"
+      >
+        Sign out
+      </button>
+      <button
+        #menuButton
+        type="button"
+        class="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 md:hidden"
+        aria-controls="primary-navigation"
+        [attr.aria-expanded]="isMenuOpen()"
+        (click)="toggleMenu()"
+      >
+        Menu
+      </button>
+    </div>
   </header>
 
   <div class="flex flex-1 flex-col md:flex-row">

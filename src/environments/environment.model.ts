@@ -1,5 +1,5 @@
 export interface Environment {
   readonly production: boolean;
-  /** Origin of schedulify-api, without the `/api` prefix (Sanctum routes live at the root). */
+  /** Same-origin path served by the BFF, which proxies it to schedulify-api. */
   readonly apiBaseUrl: string;
 }

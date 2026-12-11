@@ -1,0 +1,57 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import {
+  ActivatedRouteSnapshot,
+  CanActivateFn,
+  provideRouter,
+  RouterStateSnapshot,
+  UrlTree,
+} from '@angular/router';
+import { authGuard, guestGuard } from './auth.guards';
+import { AuthService } from './auth.service';
+import { safeReturnUrl } from './return-url';
+
+describe('auth guards', () => {
+  const isAuthenticated = signal(false);
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: AuthService, useValue: { isAuthenticated } }],
+    });
+  });
+
+  function run(guard: CanActivateFn, url: string): string | boolean {
+    const result = TestBed.runInInjectionContext(() =>
+      guard({} as ActivatedRouteSnapshot, { url } as RouterStateSnapshot),
+    );
+
+    return result instanceof UrlTree ? result.toString() : result === true;
+  }
+
+  it('sends guests to the login page and remembers where they were going', () => {
+    isAuthenticated.set(false);
+
+    expect(run(authGuard, '/clients')).toBe('/login?returnUrl=%2Fclients');
+    expect(run(guestGuard, '/login')).toBe(true);
+  });
+
+  it('keeps signed-in users away from the login page', () => {
+    isAuthenticated.set(true);
+
+    expect(run(authGuard, '/clients')).toBe(true);
+    expect(run(guestGuard, '/login')).toBe('/dashboard');
+  });
+});
+
+describe('safeReturnUrl', () => {
+  it('keeps in-app paths', () => {
+    expect(safeReturnUrl('/clients?page=2')).toBe('/clients?page=2');
+  });
+
+  it.each([null, '', 'https://evil.test', '//evil.test', '/\\evil.test', '/login?returnUrl=/x'])(
+    'falls back to the dashboard for %s',
+    (url) => {
+      expect(safeReturnUrl(url)).toBe('/dashboard');
+    },
+  );
+});
