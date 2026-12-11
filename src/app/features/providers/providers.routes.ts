@@ -14,6 +14,11 @@ export const providersRoutes: Routes = [
     loadComponent: () => import('./provider-form-page').then((m) => m.ProviderFormPage),
   },
   {
+    path: ':id/schedule',
+    title: 'Working hours · Schedulify',
+    loadComponent: () => import('./provider-schedule-page').then((m) => m.ProviderSchedulePage),
+  },
+  {
     path: ':id/edit',
     title: 'Edit provider · Schedulify',
     canActivate: [adminGuard],
