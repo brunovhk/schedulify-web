@@ -40,7 +40,8 @@ export function routedElement(harness: { routeNativeElement: HTMLElement | null 
 }
 
 export function textOf(root: ParentNode, selector: string): string {
-  return root.querySelector(selector)?.textContent.trim() ?? '';
+  // Dates format with a narrow no-break space before AM/PM; compare with a plain one.
+  return root.querySelector(selector)?.textContent.replaceAll('\u202f', ' ').trim() ?? '';
 }
 
 export function typeInto(root: ParentNode, selector: string, value: string): void {
@@ -56,7 +57,7 @@ export function typeInto(root: ParentNode, selector: string, value: string): voi
 
 export function buttonLabelled(root: ParentNode, label: string): HTMLButtonElement {
   const match = Array.from(root.querySelectorAll('button')).find(
-    (button) => button.textContent.trim() === label,
+    (button) => button.textContent.replaceAll('\u202f', ' ').trim() === label,
   );
 
   if (!match) {
@@ -64,4 +65,22 @@ export function buttonLabelled(root: ParentNode, label: string): HTMLButtonEleme
   }
 
   return match;
+}
+
+/** Picks the option of a `<select>` whose text contains `label`, as a user would. */
+export function choose(root: ParentNode, selector: string, label: string): void {
+  const select = root.querySelector(selector);
+
+  if (!(select instanceof HTMLSelectElement)) {
+    throw new Error(`Not a select: ${selector}`);
+  }
+
+  const option = Array.from(select.options).find((item) => item.textContent.includes(label));
+
+  if (!option) {
+    throw new Error(`Missing option: ${label}`);
+  }
+
+  select.value = option.value;
+  select.dispatchEvent(new Event('change'));
 }

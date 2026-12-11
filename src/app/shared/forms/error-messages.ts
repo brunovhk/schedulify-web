@@ -24,6 +24,9 @@ export function errorMessage(control: AbstractControl): string | null {
   if (typeof server === 'string') {
     return server;
   }
+  if (typeof errors['message'] === 'string') {
+    return errors['message'];
+  }
   if ('required' in errors) {
     return 'This field is required.';
   }

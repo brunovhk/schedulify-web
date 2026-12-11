@@ -5,11 +5,11 @@ import { ListQuery, Paginated, PaginationMeta } from '../../shared/models/pagina
 export type ListStatus = 'idle' | 'loading' | 'loaded' | 'error';
 
 /** Signal-based state of one paginated list; a new load cancels the one in flight. */
-export class ListStore<T> {
+export class ListStore<T, Q = ListQuery> {
   private readonly itemsState = signal<readonly T[]>([]);
   private readonly metaState = signal<PaginationMeta | null>(null);
   private readonly statusState = signal<ListStatus>('idle');
-  private readonly fetchPage: (query: ListQuery) => Observable<Paginated<T>>;
+  private readonly fetchPage: (query: Q) => Observable<Paginated<T>>;
   private request: Subscription | null = null;
 
   readonly items = this.itemsState.asReadonly();
@@ -17,11 +17,11 @@ export class ListStore<T> {
   readonly status = this.statusState.asReadonly();
   readonly isLoading = computed(() => this.statusState() === 'loading');
 
-  constructor(fetchPage: (query: ListQuery) => Observable<Paginated<T>>) {
+  constructor(fetchPage: (query: Q) => Observable<Paginated<T>>) {
     this.fetchPage = fetchPage;
   }
 
-  load(query: ListQuery): void {
+  load(query: Q): void {
     this.cancel();
     this.statusState.set('loading');
 

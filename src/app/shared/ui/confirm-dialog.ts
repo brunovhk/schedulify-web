@@ -23,6 +23,7 @@ export class ConfirmDialog {
   readonly heading = input.required<string>();
   readonly message = input.required<string>();
   readonly confirmLabel = input('Confirm');
+  readonly cancelLabel = input('Cancel');
   readonly busy = input(false);
 
   readonly confirmed = output();

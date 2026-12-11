@@ -14,8 +14,8 @@ const SEARCH_DEBOUNCE_MS = 300;
 
 export interface ManagedListOptions<T> {
   readonly store: ListStore<T>;
-  /** URL and API parameter that filters by the related resource. */
-  readonly relatedKey: string;
+  /** URL and API parameter that filters by the related resource; null when there is none. */
+  readonly relatedKey: string | null;
   /** Singular name used in messages, for example `provider`. */
   readonly noun: string;
   readonly nameOf: (item: T) => string;
