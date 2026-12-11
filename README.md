@@ -40,6 +40,16 @@ address rather than per email address and client.
 - Deleting something that has appointments is refused by the API (`409`); the message is shown as
   a notification.
 - Prices are shown in US dollars (`CURRENCY_CODE` in `src/app/shared/formatters.ts`).
+- **Clients**: searchable list, create and edit for everyone (only administrators delete), and a
+  client page with contact details and appointment history.
+- **Working hours**: each provider has a weekly schedule (days, hours and a break), editable by
+  administrators and readable by everyone. The API reports conflicts with upcoming appointments.
+- **Appointments**: a list filterable by day, provider, client and status, with the actions the
+  API allows for each status (confirm, complete, no-show, cancel, reschedule). Booking and
+  rescheduling pick from the open times the API reports for the provider, service and day.
+- Every time is shown in UTC, which is how the API stores times and working hours, so a time
+  never appears to fall outside a provider's hours. The pick lists on the booking screen and the
+  filters on the appointments list load up to 100 clients and providers.
 
 ## Requirements
 
