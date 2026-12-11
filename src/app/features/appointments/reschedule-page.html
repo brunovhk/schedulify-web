@@ -1,0 +1,88 @@
+<a routerLink="/appointments" class="text-sm text-slate-600 underline">Back to appointments</a>
+<h1 class="mt-2 text-2xl font-semibold text-slate-900">Reschedule appointment</h1>
+
+@switch (status()) {
+  @case ('error') {
+    <div class="mt-6 max-w-xl rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+      <p>The appointment could not be loaded.</p>
+      <button type="button" class="mt-2 font-medium underline" (click)="load()">Try again</button>
+    </div>
+  }
+  @case ('ready') {
+    @if (appointment(); as appointment) {
+      <dl class="mt-4 grid max-w-xl grid-cols-[8rem_1fr] gap-y-2 text-sm">
+        <dt class="text-slate-600">Client</dt>
+        <dd class="text-slate-900">{{ appointment.client.name }}</dd>
+        <dt class="text-slate-600">Service</dt>
+        <dd class="text-slate-900">
+          {{ appointment.service.name }} · {{ appointment.duration_minutes }} min
+        </dd>
+        <dt class="text-slate-600">Provider</dt>
+        <dd class="text-slate-900">{{ appointment.provider.name }}</dd>
+        <dt class="text-slate-600">Now</dt>
+        <dd class="text-slate-900">
+          {{ appointment.starts_at | date: 'medium' : timeZone }} ({{ timeZone }})
+          <app-status-badge class="ml-2" [status]="appointment.status" />
+        </dd>
+      </dl>
+
+      @if (submitError(); as message) {
+        <p
+          role="alert"
+          class="mt-4 max-w-xl rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+        >
+          {{ message }}
+        </p>
+      }
+
+      <form class="mt-6 max-w-xl space-y-4" novalidate (submit)="$event.preventDefault(); submit()">
+        <div>
+          <label for="date" class="block text-sm font-medium text-slate-700">New day</label>
+          <input
+            id="date"
+            type="date"
+            class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+            [min]="firstDay"
+            [max]="lastDay"
+            [formControl]="dateControl"
+          />
+        </div>
+
+        <div>
+          <p class="block text-sm font-medium text-slate-700">
+            New time <span class="font-normal text-slate-600">({{ timeZone }})</span>
+          </p>
+          <div class="mt-1">
+            <app-slot-picker
+              [providerId]="appointment.provider.id"
+              [serviceId]="appointment.service.id"
+              [date]="date()"
+              [(selected)]="slot"
+            />
+          </div>
+          <p class="mt-1 min-h-5 text-sm text-red-700">
+            @if (slotTried() && slot() === null) {
+              Choose a time.
+            }
+          </p>
+        </div>
+
+        <div class="flex gap-3 pt-2">
+          <button
+            type="submit"
+            class="rounded-md bg-slate-900 px-3 py-2 font-medium text-white disabled:opacity-60"
+            [disabled]="isSubmitting()"
+          >
+            {{ isSubmitting() ? 'Saving…' : 'Reschedule' }}
+          </button>
+          <a routerLink="/appointments" class="rounded-md border border-slate-300 px-3 py-2">
+            Cancel
+          </a>
+        </div>
+      </form>
+    }
+  }
+  @default {
+    <div class="mt-6 max-w-xl"><app-skeleton [count]="4" /></div>
+  }
+}

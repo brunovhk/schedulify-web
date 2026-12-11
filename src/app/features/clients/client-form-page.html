@@ -1,0 +1,82 @@
+<a routerLink="/clients" class="text-sm text-slate-600 underline">Back to clients</a>
+<h1 class="mt-2 text-2xl font-semibold text-slate-900">
+  {{ isEditing ? 'Edit client' : 'New client' }}
+</h1>
+
+@switch (status()) {
+  @case ('loading') {
+    <div class="mt-6 max-w-xl"><app-skeleton [count]="4" /></div>
+  }
+  @case ('error') {
+    <div class="mt-6 max-w-xl rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+      <p>The form could not be loaded.</p>
+      <button type="button" class="mt-2 font-medium underline" (click)="load()">Try again</button>
+    </div>
+  }
+  @default {
+    <form class="mt-6 max-w-xl space-y-4" novalidate [formGroup]="form" (ngSubmit)="submit()">
+      <div>
+        <label for="name" class="block text-sm font-medium text-slate-700">Name</label>
+        <input
+          id="name"
+          type="text"
+          formControlName="name"
+          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+          [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid"
+          aria-describedby="name-error"
+        />
+        <app-field-error errorId="name-error" [control]="form.controls.name" />
+      </div>
+
+      <div>
+        <label for="email" class="block text-sm font-medium text-slate-700">Email</label>
+        <input
+          id="email"
+          type="email"
+          formControlName="email"
+          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+          [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
+          aria-describedby="email-error"
+        />
+        <app-field-error errorId="email-error" [control]="form.controls.email" />
+      </div>
+
+      <div>
+        <label for="phone" class="block text-sm font-medium text-slate-700">Phone</label>
+        <input
+          id="phone"
+          type="tel"
+          formControlName="phone"
+          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+          [attr.aria-invalid]="form.controls.phone.touched && form.controls.phone.invalid"
+          aria-describedby="phone-error"
+        />
+        <app-field-error errorId="phone-error" [control]="form.controls.phone" />
+      </div>
+
+      <div>
+        <label for="notes" class="block text-sm font-medium text-slate-700">Notes</label>
+        <textarea
+          id="notes"
+          rows="4"
+          formControlName="notes"
+          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+          [attr.aria-invalid]="form.controls.notes.touched && form.controls.notes.invalid"
+          aria-describedby="notes-error"
+        ></textarea>
+        <app-field-error errorId="notes-error" [control]="form.controls.notes" />
+      </div>
+
+      <div class="flex gap-3 pt-2">
+        <button
+          type="submit"
+          class="rounded-md bg-slate-900 px-3 py-2 font-medium text-white disabled:opacity-60"
+          [disabled]="isSubmitting()"
+        >
+          {{ isSubmitting() ? 'Saving…' : 'Save' }}
+        </button>
+        <a routerLink="/clients" class="rounded-md border border-slate-300 px-3 py-2">Cancel</a>
+      </div>
+    </form>
+  }
+}

@@ -1,0 +1,42 @@
+<div aria-live="polite">
+  @switch (state().status) {
+    @case ('idle') {
+      <p class="text-sm text-slate-600">
+        Choose a service, a provider and a day to see open times.
+      </p>
+    }
+    @case ('loading') {
+      <app-skeleton [count]="2" />
+    }
+    @case ('error') {
+      <p class="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        {{ state().message }}
+        <button type="button" class="ml-2 font-medium underline" (click)="reload()">
+          Try again
+        </button>
+      </p>
+    }
+    @case ('ready') {
+      @if (state().slots.length === 0) {
+        <p class="text-sm text-slate-600">There are no open times on this day.</p>
+      } @else {
+        <div role="group" aria-label="Open times" class="flex flex-wrap gap-2">
+          @for (slot of state().slots; track slot.starts_at) {
+            <button
+              type="button"
+              class="rounded-md border px-3 py-1.5 text-sm font-medium"
+              [class.border-slate-900]="selected() === slot.starts_at"
+              [class.bg-slate-900]="selected() === slot.starts_at"
+              [class.text-white]="selected() === slot.starts_at"
+              [class.border-slate-300]="selected() !== slot.starts_at"
+              [attr.aria-pressed]="selected() === slot.starts_at"
+              (click)="choose(slot)"
+            >
+              {{ slot.starts_at | date: 'shortTime' : timeZone }}
+            </button>
+          }
+        </div>
+      }
+    }
+  }
+</div>

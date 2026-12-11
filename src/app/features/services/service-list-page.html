@@ -46,7 +46,9 @@
     >
       <option value="">All</option>
       @for (option of providerOptions(); track option.id) {
-        <option [value]="option.id">{{ option.name }}</option>
+        <option [value]="option.id" [selected]="option.id === screen.query().relatedId">
+          {{ option.name }}
+        </option>
       }
     </select>
   </div>

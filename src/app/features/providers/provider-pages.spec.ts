@@ -107,7 +107,11 @@ describe('ProviderListPage', () => {
 
     expect(element.querySelector('a[href="/providers/new"]')).toBeNull();
     expect(element.querySelector('button[aria-label^="Delete"]')).toBeNull();
-    expect(element.textContent).not.toContain('Actions');
+    expect(element.querySelector('a[aria-label^="Edit"]')).toBeNull();
+    // Reading the working hours is open to everyone.
+    expect(find(element, 'a[aria-label="Working hours of Marcus Reed"]').getAttribute('href')).toBe(
+      '/providers/3/schedule',
+    );
   });
 
   it('explains an empty list, with and without filters', async () => {
