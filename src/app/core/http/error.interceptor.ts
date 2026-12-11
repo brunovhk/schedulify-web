@@ -32,7 +32,7 @@ export const errorInterceptor: HttpInterceptorFn = (request, next) => {
 
         const message = describe(error);
         if (message !== null) {
-          notifications.show(message);
+          notifications.error(message);
         }
       }
 

@@ -9,10 +9,10 @@
       autocomplete="username"
       formControlName="email"
       class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-      [attr.aria-invalid]="errorFor('email') !== null"
+      [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
       aria-describedby="email-error"
     />
-    <p id="email-error" class="mt-1 text-sm text-red-700">{{ errorFor('email') }}</p>
+    <app-field-error errorId="email-error" [control]="form.controls.email" />
   </div>
 
   <div>
@@ -23,10 +23,10 @@
       autocomplete="current-password"
       formControlName="password"
       class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-      [attr.aria-invalid]="errorFor('password') !== null"
+      [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid"
       aria-describedby="password-error"
     />
-    <p id="password-error" class="mt-1 text-sm text-red-700">{{ errorFor('password') }}</p>
+    <app-field-error errorId="password-error" [control]="form.controls.password" />
   </div>
 
   <button

@@ -16,6 +16,7 @@ export class AuthService {
 
   readonly user = this.userState.asReadonly();
   readonly isAuthenticated = computed(() => this.userState() !== null);
+  readonly isAdmin = computed(() => this.userState()?.role === 'admin');
   readonly isLoading = this.loadingState.asReadonly();
 
   login(credentials: Credentials): Observable<User> {

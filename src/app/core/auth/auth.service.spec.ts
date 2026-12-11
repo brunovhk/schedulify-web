@@ -49,6 +49,18 @@ describe('AuthService', () => {
     expect(auth.isAuthenticated()).toBe(false);
   });
 
+  it('knows whether the user is an administrator', () => {
+    expect(auth.isAdmin()).toBe(false);
+
+    signIn();
+    expect(auth.isAdmin()).toBe(true);
+
+    auth.clearSession();
+    auth.login(credentials).subscribe();
+    http.expectOne('/api/auth/login').flush({ data: { ...testUser, role: 'staff' } });
+    expect(auth.isAdmin()).toBe(false);
+  });
+
   it('restores the session', () => {
     auth.hydrate().subscribe();
     http.expectOne('/api/auth/me').flush({ data: testUser });

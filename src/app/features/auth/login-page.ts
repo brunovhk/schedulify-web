@@ -6,7 +6,8 @@ import { finalize } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { safeReturnUrl } from '../../core/auth/return-url';
 import { NotificationService } from '../../core/notifications/notification.service';
-import { applyServerErrors } from '../../shared/forms/server-errors';
+import { applyServerErrors, revalidate } from '../../shared/forms/server-errors';
+import { FieldError } from '../../shared/ui/field-error';
 import { readValidationErrors } from '../../shared/models/api.model';
 
 interface LoginForm {
@@ -16,7 +17,7 @@ interface LoginForm {
 
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, FieldError],
   templateUrl: './login-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -38,30 +39,10 @@ export class LoginPage {
     }),
   });
 
-  protected errorFor(name: keyof LoginForm): string | null {
-    const control = this.form.controls[name];
-
-    if (!control.touched || control.errors === null) {
-      return null;
-    }
-
-    const server: unknown = control.errors['server'];
-    if (typeof server === 'string') {
-      return server;
-    }
-
-    if (control.hasError('required')) {
-      return 'This field is required.';
-    }
-
-    return control.hasError('email') ? 'Enter a valid email address.' : 'This value is too long.';
-  }
-
   protected submit(): void {
     // Server errors describe the previous attempt: the API reports wrong credentials under
     // `email`, which would otherwise keep the form invalid after only the password changes.
-    this.form.controls.email.updateValueAndValidity();
-    this.form.controls.password.updateValueAndValidity();
+    revalidate(this.form);
 
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -69,7 +50,7 @@ export class LoginPage {
     }
 
     this.isSubmitting.set(true);
-    this.notifications.dismiss();
+    this.notifications.clear();
 
     this.auth
       .login(this.form.getRawValue())

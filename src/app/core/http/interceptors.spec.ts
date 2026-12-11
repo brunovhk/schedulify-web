@@ -72,6 +72,8 @@ describe('HTTP interceptors', () => {
     [422, {}, null],
   ])('reports status %i', (status, headers: Record<string, string>, message) => {
     expect(fail('/api/clients', status, headers)).toBe(1);
-    expect(TestBed.inject(NotificationService).message()).toBe(message);
+    const toasts = TestBed.inject(NotificationService).toasts();
+
+    expect(toasts.map((toast) => toast.message)).toEqual(message === null ? [] : [message]);
   });
 });
