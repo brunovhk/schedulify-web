@@ -1,0 +1,29 @@
+<nav aria-label="Pagination" class="flex items-center justify-between gap-4 text-sm text-slate-600">
+  <p>
+    @if (meta().total === 0) {
+      No results
+    } @else {
+      Showing {{ meta().from }}–{{ meta().to }} of {{ meta().total }}
+    }
+  </p>
+
+  <div class="flex items-center gap-2">
+    <button
+      type="button"
+      class="rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-700 disabled:opacity-50"
+      [disabled]="meta().current_page <= 1"
+      (click)="pageChange.emit(meta().current_page - 1)"
+    >
+      Previous
+    </button>
+    <span>Page {{ meta().current_page }} of {{ meta().last_page }}</span>
+    <button
+      type="button"
+      class="rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-700 disabled:opacity-50"
+      [disabled]="meta().current_page >= meta().last_page"
+      (click)="pageChange.emit(meta().current_page + 1)"
+    >
+      Next
+    </button>
+  </div>
+</nav>

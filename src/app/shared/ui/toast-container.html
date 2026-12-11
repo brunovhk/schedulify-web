@@ -1,0 +1,17 @@
+<div
+  class="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex flex-col items-center gap-2 px-4"
+>
+  @for (toast of notifications.toasts(); track toast.id) {
+    <div
+      class="pointer-events-auto flex items-center gap-4 rounded-md px-4 py-3 text-sm text-white"
+      [class.bg-slate-900]="toast.kind === 'success'"
+      [class.bg-red-800]="toast.kind === 'error'"
+      [attr.role]="toast.kind === 'error' ? 'alert' : 'status'"
+    >
+      <span>{{ toast.message }}</span>
+      <button type="button" class="font-medium underline" (click)="notifications.dismiss(toast.id)">
+        Dismiss
+      </button>
+    </div>
+  }
+</div>
