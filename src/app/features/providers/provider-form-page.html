@@ -1,0 +1,113 @@
+<a routerLink="/providers" class="text-sm text-slate-600 underline">Back to providers</a>
+<h1 class="mt-2 text-2xl font-semibold text-slate-900">
+  {{ isEditing ? 'Edit provider' : 'New provider' }}
+</h1>
+
+@switch (status()) {
+  @case ('loading') {
+    <div class="mt-6 max-w-xl"><app-skeleton [count]="4" /></div>
+  }
+  @case ('error') {
+    <div class="mt-6 max-w-xl rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+      <p>The form could not be loaded.</p>
+      <button type="button" class="mt-2 font-medium underline" (click)="load()">Try again</button>
+    </div>
+  }
+  @default {
+    <form class="mt-6 max-w-xl space-y-4" novalidate [formGroup]="form" (ngSubmit)="submit()">
+      <div>
+        <label for="name" class="block text-sm font-medium text-slate-700">Name</label>
+        <input
+          id="name"
+          type="text"
+          formControlName="name"
+          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+          [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid"
+          aria-describedby="name-error"
+        />
+        <app-field-error errorId="name-error" [control]="form.controls.name" />
+      </div>
+
+      <div>
+        <label for="email" class="block text-sm font-medium text-slate-700">Email</label>
+        <input
+          id="email"
+          type="email"
+          formControlName="email"
+          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+          [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
+          aria-describedby="email-error"
+        />
+        <app-field-error errorId="email-error" [control]="form.controls.email" />
+      </div>
+
+      <div>
+        <label for="phone" class="block text-sm font-medium text-slate-700">Phone</label>
+        <input
+          id="phone"
+          type="tel"
+          formControlName="phone"
+          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+          [attr.aria-invalid]="form.controls.phone.touched && form.controls.phone.invalid"
+          aria-describedby="phone-error"
+        />
+        <app-field-error errorId="phone-error" [control]="form.controls.phone" />
+      </div>
+
+      <div>
+        <label for="specialty" class="block text-sm font-medium text-slate-700">Specialty</label>
+        <input
+          id="specialty"
+          type="text"
+          formControlName="specialty"
+          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+          [attr.aria-invalid]="form.controls.specialty.touched && form.controls.specialty.invalid"
+          aria-describedby="specialty-error"
+        />
+        <app-field-error errorId="specialty-error" [control]="form.controls.specialty" />
+      </div>
+
+      <div class="flex items-center gap-2">
+        <input id="is_active" type="checkbox" formControlName="is_active" />
+        <label for="is_active" class="text-sm font-medium text-slate-700">Active</label>
+      </div>
+
+      <fieldset aria-describedby="service_ids-error">
+        <legend class="text-sm font-medium text-slate-700">Services offered</legend>
+        <div class="mt-2 space-y-2">
+          @for (service of services(); track service.id) {
+            <div class="flex items-center gap-2">
+              <input
+                type="checkbox"
+                [id]="'service-' + service.id"
+                [checked]="isOffered(service.id)"
+                (change)="toggleService(service.id, serviceBox.checked)"
+                #serviceBox
+              />
+              <label [for]="'service-' + service.id" class="text-sm text-slate-700">
+                {{ service.name }}
+                @if (!service.is_active) {
+                  <span class="text-slate-500">(inactive)</span>
+                }
+              </label>
+            </div>
+          } @empty {
+            <p class="text-sm text-slate-600">There are no services yet.</p>
+          }
+        </div>
+        <app-field-error errorId="service_ids-error" [control]="form.controls.service_ids" />
+      </fieldset>
+
+      <div class="flex gap-3 pt-2">
+        <button
+          type="submit"
+          class="rounded-md bg-slate-900 px-3 py-2 font-medium text-white disabled:opacity-60"
+          [disabled]="isSubmitting()"
+        >
+          {{ isSubmitting() ? 'Saving…' : 'Save' }}
+        </button>
+        <a routerLink="/providers" class="rounded-md border border-slate-300 px-3 py-2">Cancel</a>
+      </div>
+    </form>
+  }
+}

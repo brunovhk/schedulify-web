@@ -1,0 +1,160 @@
+<div class="flex flex-wrap items-center justify-between gap-4">
+  <h1 class="text-2xl font-semibold text-slate-900">Services</h1>
+  @if (auth.isAdmin()) {
+    <a
+      routerLink="/services/new"
+      class="rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white"
+    >
+      New service
+    </a>
+  }
+</div>
+
+<div class="mt-6 flex flex-wrap gap-4">
+  <div>
+    <label for="search" class="block text-sm font-medium text-slate-700">Search</label>
+    <input
+      id="search"
+      type="search"
+      placeholder="Name or description"
+      class="mt-1 w-64 rounded-md border border-slate-300 px-3 py-2 text-sm"
+      [formControl]="screen.search"
+    />
+  </div>
+  <div>
+    <label for="status" class="block text-sm font-medium text-slate-700">Status</label>
+    <select
+      #status
+      id="status"
+      class="mt-1 rounded-md border border-slate-300 px-3 py-2 text-sm"
+      [value]="statusValue()"
+      (change)="onStatusChange(status.value)"
+    >
+      <option value="">All</option>
+      <option value="true">Active</option>
+      <option value="false">Inactive</option>
+    </select>
+  </div>
+  <div>
+    <label for="provider" class="block text-sm font-medium text-slate-700">Provider</label>
+    <select
+      #provider
+      id="provider"
+      class="mt-1 rounded-md border border-slate-300 px-3 py-2 text-sm"
+      [value]="providerValue()"
+      (change)="onProviderChange(provider.value)"
+    >
+      <option value="">All</option>
+      @for (option of providerOptions(); track option.id) {
+        <option [value]="option.id">{{ option.name }}</option>
+      }
+    </select>
+  </div>
+</div>
+
+<section class="mt-6" aria-live="polite" [attr.aria-busy]="screen.store.isLoading()">
+  @switch (screen.store.status()) {
+    @case ('error') {
+      <div class="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+        <p>The services could not be loaded.</p>
+        <button type="button" class="mt-2 font-medium underline" (click)="screen.reload()">
+          Try again
+        </button>
+      </div>
+    }
+    @case ('loaded') {
+      @if (screen.store.items().length === 0) {
+        <p class="rounded-md border border-dashed border-slate-300 p-8 text-center text-slate-600">
+          {{ screen.hasFilters ? 'No services match your filters.' : 'There are no services yet.' }}
+        </p>
+      } @else {
+        <div class="overflow-x-auto rounded-md border border-slate-200 bg-white">
+          <table class="w-full text-left text-sm">
+            <caption class="sr-only">
+              Services
+            </caption>
+            <thead class="border-b border-slate-200 text-slate-600">
+              <tr>
+                <th scope="col" class="px-4 py-3 font-medium">Name</th>
+                <th scope="col" class="px-4 py-3 font-medium">Duration</th>
+                <th scope="col" class="px-4 py-3 font-medium">Price</th>
+                <th scope="col" class="px-4 py-3 font-medium">Status</th>
+                @if (auth.isAdmin()) {
+                  <th scope="col" class="px-4 py-3 font-medium">Actions</th>
+                }
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              @for (service of screen.store.items(); track service.id) {
+                <tr>
+                  <td class="px-4 py-3">
+                    <p class="font-medium text-slate-900">{{ service.name }}</p>
+                    @if (service.description) {
+                      <p class="max-w-md truncate text-slate-600">{{ service.description }}</p>
+                    }
+                  </td>
+                  <td class="px-4 py-3 text-slate-700">
+                    {{ formatDuration(service.duration_minutes) }}
+                  </td>
+                  <td class="px-4 py-3 text-slate-700">
+                    {{ service.price_cents / 100 | currency: currency }}
+                  </td>
+                  <td class="px-4 py-3">
+                    <span
+                      class="rounded px-2 py-0.5 text-xs font-medium"
+                      [class.bg-green-100]="service.is_active"
+                      [class.text-green-800]="service.is_active"
+                      [class.bg-slate-200]="!service.is_active"
+                      [class.text-slate-700]="!service.is_active"
+                    >
+                      {{ service.is_active ? 'Active' : 'Inactive' }}
+                    </span>
+                  </td>
+                  @if (auth.isAdmin()) {
+                    <td class="px-4 py-3">
+                      <div class="flex gap-3">
+                        <a
+                          class="font-medium text-slate-900 underline"
+                          [routerLink]="['/services', service.id, 'edit']"
+                          [attr.aria-label]="'Edit ' + service.name"
+                        >
+                          Edit
+                        </a>
+                        <button
+                          type="button"
+                          class="font-medium text-red-700 underline"
+                          [attr.aria-label]="'Delete ' + service.name"
+                          (click)="screen.askDelete(service)"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (screen.store.meta(); as meta) {
+          <div class="mt-4">
+            <app-pagination [meta]="meta" (pageChange)="screen.show({ page: $event })" />
+          </div>
+        }
+      }
+    }
+    @default {
+      <app-skeleton />
+    }
+  }
+</section>
+
+<app-confirm-dialog
+  heading="Delete service?"
+  confirmLabel="Delete"
+  [open]="screen.deleteTarget() !== null"
+  [busy]="screen.isDeleting()"
+  [message]="deleteMessage()"
+  (confirmed)="screen.confirmDelete()"
+  (cancelled)="screen.cancelDelete()"
+/>

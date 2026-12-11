@@ -29,6 +29,8 @@ export class ShellLayout {
 
   protected readonly navigationItems: readonly NavigationItem[] = [
     { label: 'Dashboard', path: '/dashboard' },
+    { label: 'Providers', path: '/providers' },
+    { label: 'Services', path: '/services' },
   ];
   protected readonly isMenuOpen = signal(false);
 
