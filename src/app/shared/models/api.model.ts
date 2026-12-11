@@ -1,3 +1,5 @@
+import { HttpErrorResponse } from '@angular/common/http';
+
 export interface ApiResource<T> {
   readonly data: T;
 }
@@ -23,4 +25,12 @@ export function readValidationErrors(body: unknown): ValidationErrors {
       isStringArray(entry[1]),
     ),
   );
+}
+
+/** The `message` of an API error response, or the fallback when there is none. */
+export function readErrorMessage(error: unknown, fallback: string): string {
+  const body: unknown = error instanceof HttpErrorResponse ? error.error : undefined;
+  const message = isRecord(body) ? body['message'] : undefined;
+
+  return typeof message === 'string' && message !== '' ? message : fallback;
 }

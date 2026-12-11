@@ -1,16 +1,45 @@
 import { Injectable, signal } from '@angular/core';
 
+export type ToastKind = 'success' | 'error';
+
+export interface Toast {
+  readonly id: number;
+  readonly kind: ToastKind;
+  readonly message: string;
+}
+
+const SUCCESS_MS = 4000;
+const ERROR_MS = 8000;
+
 @Injectable({ providedIn: 'root' })
 export class NotificationService {
-  private readonly messageState = signal<string | null>(null);
+  private nextId = 1;
+  private readonly toastsState = signal<readonly Toast[]>([]);
 
-  readonly message = this.messageState.asReadonly();
+  readonly toasts = this.toastsState.asReadonly();
 
-  show(message: string): void {
-    this.messageState.set(message);
+  success(message: string): void {
+    this.add('success', message, SUCCESS_MS);
   }
 
-  dismiss(): void {
-    this.messageState.set(null);
+  error(message: string): void {
+    this.add('error', message, ERROR_MS);
+  }
+
+  dismiss(id: number): void {
+    this.toastsState.update((toasts) => toasts.filter((toast) => toast.id !== id));
+  }
+
+  clear(): void {
+    this.toastsState.set([]);
+  }
+
+  private add(kind: ToastKind, message: string, durationMs: number): void {
+    const id = this.nextId++;
+
+    this.toastsState.update((toasts) => [...toasts, { id, kind, message }]);
+    setTimeout(() => {
+      this.dismiss(id);
+    }, durationMs);
   }
 }
