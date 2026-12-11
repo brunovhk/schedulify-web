@@ -1,0 +1,150 @@
+<a routerLink="/appointments" class="text-sm text-slate-600 underline">Back to appointments</a>
+<h1 class="mt-2 text-2xl font-semibold text-slate-900">New appointment</h1>
+
+@switch (status()) {
+  @case ('loading') {
+    <div class="mt-6 max-w-xl"><app-skeleton [count]="5" /></div>
+  }
+  @case ('error') {
+    <div class="mt-6 max-w-xl rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+      <p>The form could not be loaded.</p>
+      <button type="button" class="mt-2 font-medium underline" (click)="load()">Try again</button>
+    </div>
+  }
+  @default {
+    @if (submitError(); as message) {
+      <p
+        role="alert"
+        class="mt-4 max-w-xl rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+      >
+        {{ message }}
+      </p>
+    }
+
+    <form class="mt-6 max-w-xl space-y-4" novalidate [formGroup]="form" (ngSubmit)="submit()">
+      <div>
+        <label for="client_id" class="block text-sm font-medium text-slate-700">Client</label>
+        <select
+          id="client_id"
+          formControlName="client_id"
+          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+          [attr.aria-invalid]="form.controls.client_id.touched && form.controls.client_id.invalid"
+          aria-describedby="client_id-error"
+        >
+          <option [ngValue]="null">Choose a client</option>
+          @for (client of clients(); track client.id) {
+            <option [ngValue]="client.id">{{ client.name }} · {{ client.email }}</option>
+          }
+        </select>
+        <app-field-error errorId="client_id-error" [control]="form.controls.client_id" />
+        <p class="text-sm text-slate-600">
+          Not on the list?
+          <a routerLink="/clients/new" class="underline">Register a client</a>
+        </p>
+      </div>
+
+      <div>
+        <label for="service_id" class="block text-sm font-medium text-slate-700">Service</label>
+        <select
+          id="service_id"
+          formControlName="service_id"
+          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+          [attr.aria-invalid]="form.controls.service_id.touched && form.controls.service_id.invalid"
+          aria-describedby="service_id-error"
+        >
+          <option [ngValue]="null">Choose a service</option>
+          @for (service of services(); track service.id) {
+            <option [ngValue]="service.id">
+              {{ service.name }} · {{ service.duration_minutes }} min
+            </option>
+          }
+        </select>
+        <app-field-error errorId="service_id-error" [control]="form.controls.service_id" />
+      </div>
+
+      <div>
+        <label for="provider_id" class="block text-sm font-medium text-slate-700">Provider</label>
+        <select
+          id="provider_id"
+          formControlName="provider_id"
+          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 disabled:bg-slate-100"
+          [attr.aria-invalid]="
+            form.controls.provider_id.touched && form.controls.provider_id.invalid
+          "
+          aria-describedby="provider_id-error"
+        >
+          <option [ngValue]="null">
+            {{ serviceId() === null ? 'Choose a service first' : 'Choose a provider' }}
+          </option>
+          @for (provider of providers(); track provider.id) {
+            <option [ngValue]="provider.id">{{ provider.name }}</option>
+          }
+        </select>
+        @if (serviceId() !== null && providersLoaded() && providers().length === 0) {
+          <p class="mt-1 text-sm text-slate-600">No active provider offers this service.</p>
+        }
+        <app-field-error errorId="provider_id-error" [control]="form.controls.provider_id" />
+      </div>
+
+      <div>
+        <label for="date" class="block text-sm font-medium text-slate-700">Day</label>
+        <input
+          id="date"
+          type="date"
+          formControlName="date"
+          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+          [min]="firstDay"
+          [max]="lastDay"
+          [attr.aria-invalid]="form.controls.date.touched && form.controls.date.invalid"
+          aria-describedby="date-error"
+        />
+        <app-field-error errorId="date-error" [control]="form.controls.date" />
+      </div>
+
+      <div>
+        <p id="time-label" class="block text-sm font-medium text-slate-700">
+          Time <span class="font-normal text-slate-600">({{ timeZone }})</span>
+        </p>
+        <div class="mt-1">
+          <app-slot-picker
+            [providerId]="providerId()"
+            [serviceId]="serviceId()"
+            [date]="date()"
+            [(selected)]="slot"
+          />
+        </div>
+        <p class="mt-1 min-h-5 text-sm text-red-700" id="time-error">
+          @if (slotTried() && slot() === null) {
+            Choose a time.
+          }
+        </p>
+      </div>
+
+      <div>
+        <label for="notes" class="block text-sm font-medium text-slate-700">Notes</label>
+        <textarea
+          id="notes"
+          rows="3"
+          formControlName="notes"
+          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
+          [attr.aria-invalid]="form.controls.notes.touched && form.controls.notes.invalid"
+          aria-describedby="notes-error"
+        ></textarea>
+        <app-field-error errorId="notes-error" [control]="form.controls.notes" />
+      </div>
+
+      <div class="flex gap-3 pt-2">
+        <button
+          type="submit"
+          class="rounded-md bg-slate-900 px-3 py-2 font-medium text-white disabled:opacity-60"
+          [disabled]="isSubmitting()"
+        >
+          {{ isSubmitting() ? 'Booking…' : 'Book appointment' }}
+        </button>
+        <a routerLink="/appointments" class="rounded-md border border-slate-300 px-3 py-2">
+          Cancel
+        </a>
+      </div>
+    </form>
+  }
+}
