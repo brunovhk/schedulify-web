@@ -31,6 +31,7 @@ export class ShellLayout {
     { label: 'Dashboard', path: '/dashboard' },
     { label: 'Providers', path: '/providers' },
     { label: 'Services', path: '/services' },
+    { label: 'Clients', path: '/clients' },
   ];
   protected readonly isMenuOpen = signal(false);
 

@@ -29,6 +29,11 @@ export const routes: Routes = [
         loadChildren: () =>
           import('./features/services/services.routes').then((m) => m.servicesRoutes),
       },
+      {
+        path: 'clients',
+        loadChildren: () =>
+          import('./features/clients/clients.routes').then((m) => m.clientsRoutes),
+      },
       { path: '**', redirectTo: 'dashboard' },
     ],
   },
