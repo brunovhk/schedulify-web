@@ -28,6 +28,19 @@ application, so both share one origin.
 Known limitation: the API sees the BFF's address, so its login rate limit applies per email
 address rather than per email address and client.
 
+## Features
+
+- **Providers** and **Services**: searchable, filterable, paginated lists with create, edit and
+  delete. The list state (page, search, filters) lives in the URL, so it survives a reload and can
+  be shared.
+- A provider's form chooses the services it offers; a service's form shows which providers offer
+  it. The API only lets the association be changed from the provider side.
+- Writes are for administrators. Staff users can browse the lists, see no management actions and
+  are redirected away from the forms.
+- Deleting something that has appointments is refused by the API (`409`); the message is shown as
+  a notification.
+- Prices are shown in US dollars (`CURRENCY_CODE` in `src/app/shared/formatters.ts`).
+
 ## Requirements
 
 - Node.js 24.15 or newer
@@ -80,7 +93,8 @@ Serve it over HTTPS, for example behind a reverse proxy that terminates TLS.
 ## Structure
 
 - `server/` – Backend for Frontend
-- `src/app/core/` – authentication, interceptors, guards and API configuration
-- `src/app/shared/` – reusable models and form helpers
+- `src/app/core/` – authentication, interceptors, guards, notifications and API data services
+- `src/app/shared/` – models, form helpers and reusable UI (pagination, confirmation dialog,
+  field errors, toasts, skeletons)
 - `src/app/features/` – lazy-loaded domain features
 - `src/app/layouts/` – application layouts
