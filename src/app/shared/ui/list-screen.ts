@@ -9,6 +9,7 @@ import { AppIcon } from './icon';
 import { Menu, MenuItem } from './menu';
 import { PageHeader } from './page-header';
 import { Pagination } from './pagination';
+import { RefreshBar } from './refresh-bar';
 import { Skeleton } from './skeleton';
 import { TABLE_DIRECTIVES } from './table';
 
@@ -28,5 +29,6 @@ export const LIST_SCREEN_UI = [
   MenuItem,
   PageHeader,
   Pagination,
+  RefreshBar,
   Skeleton,
 ] as const;

@@ -8,7 +8,7 @@
     @case ('loading') {
       <div aria-hidden="true" class="flex flex-wrap gap-2">
         @for (bar of [0, 1, 2, 3, 4, 5]; track bar) {
-          <div class="h-10 w-24 animate-pulse rounded-control bg-slate-200"></div>
+          <div class="h-10 w-24 motion-safe:animate-pulse rounded-control bg-slate-200"></div>
         }
       </div>
     }

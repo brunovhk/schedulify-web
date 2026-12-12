@@ -7,7 +7,8 @@ import { ManagedList } from '../../core/api/managed-list';
 import { ProviderService } from '../../core/api/provider.service';
 import { ServiceCatalogService } from '../../core/api/service-catalog.service';
 import { AuthService } from '../../core/auth/auth.service';
-import { CURRENCY_CODE, formatDuration } from '../../shared/formatters';
+import { DurationPipe } from '../../shared/duration.pipe';
+import { CURRENCY_CODE } from '../../shared/formatters';
 import { EMPTY_QUERY } from '../../shared/models/pagination.model';
 import { Provider } from '../../shared/models/provider.model';
 import { Service } from '../../shared/models/service.model';
@@ -19,7 +20,15 @@ const FILTER_OPTIONS_SIZE = 100;
 
 @Component({
   selector: 'app-service-list-page',
-  imports: [FormsModule, ReactiveFormsModule, RouterLink, CurrencyPipe, Combobox, LIST_SCREEN_UI],
+  imports: [
+    FormsModule,
+    ReactiveFormsModule,
+    RouterLink,
+    CurrencyPipe,
+    DurationPipe,
+    Combobox,
+    LIST_SCREEN_UI,
+  ],
   templateUrl: './service-list-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -29,7 +38,6 @@ export class ServiceListPage {
 
   protected readonly auth = inject(AuthService);
   protected readonly currency = CURRENCY_CODE;
-  protected readonly formatDuration = formatDuration;
   protected readonly screen = new ManagedList<Service>({
     store: this.catalog.list,
     relatedKey: 'provider_id',

@@ -55,7 +55,7 @@ describe('ClientListPage', () => {
     const harness = await RouterTestingHarness.create('/clients');
     const element = routedElement(harness);
 
-    expect(element.querySelector('.animate-pulse')).not.toBeNull();
+    expect(element.querySelector('[data-skeleton-row]')).not.toBeNull();
     http.expectOne((r) => r.url === '/api/clients').flush(pageOf([testClient]));
     harness.detectChanges();
     await harness.fixture.whenStable();

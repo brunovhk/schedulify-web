@@ -58,8 +58,14 @@
   }
 </div>
 
-<section aria-live="polite" [attr.aria-busy]="store.isLoading()">
-  @switch (store.status()) {
+<section
+  aria-live="polite"
+  class="relative transition-opacity"
+  [class.opacity-60]="store.isRefreshing()"
+  [attr.aria-busy]="store.isLoading()"
+>
+  <app-refresh-bar [active]="store.isRefreshing()" />
+  @switch (store.view()) {
     @case ('error') {
       <div appCard>
         <app-empty-state icon="circleAlert" heading="The appointments could not be loaded.">

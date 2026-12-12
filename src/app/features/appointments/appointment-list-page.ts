@@ -229,7 +229,16 @@ export class AppointmentListPage {
       : `${target.client.name}'s ${target.service.name} appointment will be cancelled and its time becomes free again. This cannot be undone.`;
   }
 
+  /**
+   * The new status is shown at once and put back if the API refuses it. Only status changes are
+   * optimistic: booking and rescheduling depend on rules and free times that only the server knows.
+   */
   private changeStatus(appointment: Appointment, status: AppointmentStatus): void {
+    const undo = this.store.update(
+      (item) => item.id === appointment.id,
+      (item) => ({ ...item, status, status_label: STATUS_LABELS[status] }),
+    );
+
     this.busyId.set(appointment.id);
     this.appointments
       .updateStatus(appointment.id, status)
@@ -246,6 +255,8 @@ export class AppointmentListPage {
           this.reload();
         },
         error: (error: unknown) => {
+          undo();
+
           if (!(error instanceof HttpErrorResponse)) {
             return;
           }

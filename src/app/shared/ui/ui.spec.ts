@@ -101,7 +101,7 @@ describe('Skeleton', () => {
     const element = fixture.nativeElement as HTMLElement;
 
     expect(element.querySelectorAll('[data-skeleton-row]')).toHaveLength(3);
-    expect(element.querySelector('.animate-pulse')).not.toBeNull();
+    expect(element.querySelector('[data-skeleton-row]')).not.toBeNull();
     expect(element.querySelector('[aria-hidden="true"]')).not.toBeNull();
   });
 });

@@ -125,7 +125,7 @@ describe('AppointmentListPage', () => {
   it('shows each appointment with its time in UTC and status', async () => {
     const { element, show, http } = await open();
 
-    expect(element.querySelector('.animate-pulse')).not.toBeNull();
+    expect(element.querySelector('[data-skeleton-row]')).not.toBeNull();
     await show([testAppointment]);
 
     const row = textOf(element, 'tbody tr');
@@ -179,6 +179,44 @@ describe('AppointmentListPage', () => {
 
     expect(messages()).toEqual(["Jane Doe's appointment is now confirmed."]);
     list().flush(pageOf([]));
+  });
+
+  it('shows the new status before the server answers', async () => {
+    const { http, element, show, list, harness, action } = await open();
+
+    await show([testAppointment]);
+    expect(textOf(element, 'tbody')).toContain('Scheduled');
+    await action("Confirm Jane Doe's appointment");
+
+    // The request is still open, yet the row already reads as confirmed.
+    expect(textOf(element, 'tbody')).toContain('Confirmed');
+    http.expectOne('/api/appointments/12/status').flush({
+      data: { ...testAppointment, status: 'confirmed' },
+    });
+    await harness.fixture.whenStable();
+    list().flush(pageOf([{ ...testAppointment, status: 'confirmed' }]));
+  });
+
+  it('puts the old status back when the change is refused', async () => {
+    const { http, element, show, list, harness, action } = await open();
+
+    await show([testAppointment]);
+    await action("Confirm Jane Doe's appointment");
+    expect(textOf(element, 'tbody')).toContain('Confirmed');
+
+    http
+      .expectOne('/api/appointments/12/status')
+      .flush(
+        { message: 'No.', code: 'invalid_status_transition' },
+        { status: 422, statusText: 'x' },
+      );
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+
+    expect(textOf(element, 'tbody')).toContain('Scheduled');
+    expect(textOf(element, 'tbody')).not.toContain('Confirmed');
+    expect(messages()).toEqual(['No.']);
+    list().flush(pageOf([testAppointment]));
   });
 
   it('asks before cancelling', async () => {

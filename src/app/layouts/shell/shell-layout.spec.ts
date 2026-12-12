@@ -1,9 +1,16 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { ShellLayout } from './shell-layout';
+
+@Component({ selector: 'app-page-one', template: '<h1>Page one</h1>' })
+class PageOne {}
+
+@Component({ selector: 'app-page-two', template: '<h1>Page two</h1>' })
+class PageTwo {}
 
 describe('ShellLayout', () => {
   let fixture: ComponentFixture<ShellLayout>;
@@ -30,7 +37,11 @@ describe('ShellLayout', () => {
   beforeEach(async () => {
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([{ path: 'dashboard', children: [] }]),
+        provideRouter([
+          { path: 'dashboard', children: [] },
+          { path: 'one', title: 'One · Schedulify', component: PageOne },
+          { path: 'two', title: 'Two · Schedulify', component: PageTwo },
+        ]),
         provideHttpClient(),
         provideHttpClientTesting(),
       ],
@@ -111,5 +122,49 @@ describe('ShellLayout', () => {
     TestBed.inject(HttpTestingController).expectOne('/api/auth/logout').flush(null);
 
     expect(navigate).toHaveBeenCalledWith(['/login']);
+  });
+
+  describe('focus and announcements', () => {
+    beforeEach(() => {
+      document.body.append(element);
+    });
+
+    afterEach(() => {
+      element.remove();
+    });
+
+    async function go(url: string): Promise<void> {
+      await TestBed.inject(Router).navigateByUrl(url);
+      await fixture.whenStable();
+    }
+
+    it('offers a link that skips the navigation and focuses the content', async () => {
+      const skip = query('a[href="#main"]');
+      expect(skip.textContent.trim()).toBe('Skip to content');
+
+      await click('a[href="#main"]');
+
+      expect(document.activeElement).toBe(query('main'));
+    });
+
+    it('moves the focus to the heading of the new page and announces its title', async () => {
+      await go('/one');
+      await go('/two');
+
+      expect(document.activeElement).toBe(query('main h1'));
+      expect(query('[role=status]').textContent).toBe('Two · Schedulify');
+    });
+
+    it('leaves the focus alone on the first page and when only the filters change', async () => {
+      await go('/one');
+      expect(document.activeElement).not.toBe(query('main h1'));
+      expect(query('[role=status]').textContent).toBe('');
+
+      query(toggle).focus();
+      await go('/one?page=2');
+
+      expect(document.activeElement).toBe(query(toggle));
+      expect(query('[role=status]').textContent).toBe('');
+    });
   });
 });
