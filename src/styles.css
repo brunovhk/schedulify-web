@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import '@angular/cdk/overlay-prebuilt.css';
 
 /*
  * Inter, self-hosted. Only the Latin subsets are declared so the build does not ship every script

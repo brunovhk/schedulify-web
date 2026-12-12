@@ -1,8 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { AbstractControl } from '@angular/forms';
-import { scan, startWith, switchMap } from 'rxjs';
-import { errorMessage } from '../forms/error-messages';
+import { controlMessage } from './control-message';
 
 /** Shows the validation message of a control; `errorId` lets inputs point at it with `aria-describedby`. */
 @Component({
@@ -14,20 +12,5 @@ export class FieldError {
   readonly control = input.required<AbstractControl>();
   readonly errorId = input.required<string>();
 
-  /** Form controls are not signals, so a counter of their events (always new) drives the view. */
-  private readonly changes = toSignal(
-    toObservable(this.control).pipe(
-      switchMap((control) =>
-        control.events.pipe(
-          startWith(null),
-          scan((count) => count + 1, 0),
-        ),
-      ),
-    ),
-  );
-
-  protected readonly message = computed(() => {
-    this.changes();
-    return errorMessage(this.control());
-  });
+  protected readonly message = controlMessage(this.control);
 }
