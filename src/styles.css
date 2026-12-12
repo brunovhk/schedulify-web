@@ -90,3 +90,9 @@
     color: var(--color-slate-900);
   }
 }
+
+/* Headings and the main area take the focus after a page change; they are not controls. */
+main:focus,
+main h1:focus {
+  outline: none;
+}

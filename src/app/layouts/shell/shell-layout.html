@@ -1,3 +1,11 @@
+<a
+  href="#main"
+  class="sr-only rounded-control bg-white px-4 py-2 text-sm font-semibold text-brand-800 shadow-lg focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+  (click)="skipToContent($event)"
+>
+  Skip to content
+</a>
+
 <div class="min-h-screen">
   @if (isMenuOpen()) {
     <div
@@ -101,8 +109,10 @@
       }
     </header>
 
-    <main id="main" class="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-8">
+    <main #main id="main" tabindex="-1" class="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-8">
       <router-outlet />
     </main>
   </div>
 </div>
+
+<p class="sr-only" role="status" aria-live="polite">{{ announcement() }}</p>
