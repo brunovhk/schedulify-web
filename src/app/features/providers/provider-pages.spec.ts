@@ -437,7 +437,7 @@ describe('ProviderFormPage', () => {
       .expectOne((r) => r.url === '/api/services')
       .flush(null, { status: 500, statusText: 'Server Error' });
     harness.detectChanges();
-    expect(textOf(element, 'main, div')).toContain('The form could not be loaded.');
+    expect(textOf(element, 'app-empty-state')).toContain('The form could not be loaded.');
 
     buttonLabelled(element, 'Try again').click();
     http.expectOne((r) => r.url === '/api/services').flush(pageOf([testService]));

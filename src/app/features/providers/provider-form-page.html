@@ -1,96 +1,78 @@
-<a routerLink="/providers" class="text-sm text-slate-600 underline">Back to providers</a>
-<h1 class="mt-2 text-2xl font-semibold text-slate-900">
-  {{ isEditing ? 'Edit provider' : 'New provider' }}
-</h1>
+<app-page-header
+  [heading]="isEditing ? 'Edit provider' : 'New provider'"
+  backLink="/providers"
+  backLabel="Back to providers"
+/>
 
 @switch (status()) {
   @case ('loading') {
-    <div class="mt-6 max-w-xl"><app-skeleton [count]="4" /></div>
+    <div class="max-w-2xl"><app-skeleton [count]="4" /></div>
   }
   @case ('error') {
-    <div class="mt-6 max-w-xl rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-      <p>The form could not be loaded.</p>
-      <button type="button" class="mt-2 font-medium underline" (click)="load()">Try again</button>
+    <div appCard class="max-w-2xl">
+      <app-empty-state icon="circleAlert" heading="The form could not be loaded.">
+        <button type="button" appButton variant="secondary" (click)="load()">Try again</button>
+      </app-empty-state>
     </div>
   }
   @default {
-    <form class="mt-6 max-w-xl space-y-4" novalidate [formGroup]="form" (ngSubmit)="submit()">
-      <div>
-        <label for="name" class="block text-sm font-medium text-slate-700">Name</label>
-        <input
-          id="name"
-          type="text"
-          formControlName="name"
-          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-          [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid"
-          aria-describedby="name-error"
-        />
-        <app-field-error errorId="name-error" [control]="form.controls.name" />
+    <form
+      appCard
+      class="max-w-2xl space-y-5 p-5 sm:p-6"
+      novalidate
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+    >
+      <app-form-field label="Name" controlId="name" [control]="form.controls.name">
+        <input id="name" appControl type="text" formControlName="name" />
+      </app-form-field>
+
+      <div class="grid gap-5 sm:grid-cols-2">
+        <app-form-field label="Email" controlId="email" [control]="form.controls.email">
+          <input id="email" appControl type="email" formControlName="email" />
+        </app-form-field>
+        <app-form-field label="Phone" controlId="phone" [control]="form.controls.phone">
+          <input id="phone" appControl type="tel" formControlName="phone" />
+        </app-form-field>
       </div>
 
-      <div>
-        <label for="email" class="block text-sm font-medium text-slate-700">Email</label>
-        <input
-          id="email"
-          type="email"
-          formControlName="email"
-          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-          [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
-          aria-describedby="email-error"
-        />
-        <app-field-error errorId="email-error" [control]="form.controls.email" />
-      </div>
+      <app-form-field label="Specialty" controlId="specialty" [control]="form.controls.specialty">
+        <input id="specialty" appControl type="text" formControlName="specialty" />
+      </app-form-field>
 
-      <div>
-        <label for="phone" class="block text-sm font-medium text-slate-700">Phone</label>
-        <input
-          id="phone"
-          type="tel"
-          formControlName="phone"
-          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-          [attr.aria-invalid]="form.controls.phone.touched && form.controls.phone.invalid"
-          aria-describedby="phone-error"
-        />
-        <app-field-error errorId="phone-error" [control]="form.controls.phone" />
-      </div>
-
-      <div>
-        <label for="specialty" class="block text-sm font-medium text-slate-700">Specialty</label>
-        <input
-          id="specialty"
-          type="text"
-          formControlName="specialty"
-          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-          [attr.aria-invalid]="form.controls.specialty.touched && form.controls.specialty.invalid"
-          aria-describedby="specialty-error"
-        />
-        <app-field-error errorId="specialty-error" [control]="form.controls.specialty" />
-      </div>
-
-      <div class="flex items-center gap-2">
-        <input id="is_active" type="checkbox" formControlName="is_active" />
-        <label for="is_active" class="text-sm font-medium text-slate-700">Active</label>
+      <div
+        class="flex items-center justify-between gap-4 rounded-control border border-slate-200 px-4 py-3"
+      >
+        <div>
+          <label for="is_active" class="text-sm font-medium text-slate-800">Active</label>
+          <p class="text-xs text-slate-600">Inactive providers cannot be booked.</p>
+        </div>
+        <input id="is_active" type="checkbox" appSwitch formControlName="is_active" />
       </div>
 
       <fieldset aria-describedby="service_ids-error">
-        <legend class="text-sm font-medium text-slate-700">Services offered</legend>
-        <div class="mt-2 space-y-2">
+        <legend class="text-sm font-medium text-slate-800">Services offered</legend>
+        <div class="mt-2 grid gap-2 sm:grid-cols-2">
           @for (service of services(); track service.id) {
-            <div class="flex items-center gap-2">
+            <label
+              class="flex cursor-pointer items-center gap-3 rounded-control border border-slate-200 px-3 py-2.5 text-sm text-slate-800 hover:bg-slate-50"
+              [for]="'service-' + service.id"
+            >
               <input
                 type="checkbox"
+                class="size-4 accent-brand-700"
                 [id]="'service-' + service.id"
                 [checked]="isOffered(service.id)"
                 (change)="toggleService(service.id, serviceBox.checked)"
                 #serviceBox
               />
-              <label [for]="'service-' + service.id" class="text-sm text-slate-700">
+              <span>
                 {{ service.name }}
                 @if (!service.is_active) {
-                  <span class="text-slate-500">(inactive)</span>
+                  <span class="text-slate-600">(inactive)</span>
                 }
-              </label>
-            </div>
+              </span>
+            </label>
           } @empty {
             <p class="text-sm text-slate-600">There are no services yet.</p>
           }
@@ -98,15 +80,11 @@
         <app-field-error errorId="service_ids-error" [control]="form.controls.service_ids" />
       </fieldset>
 
-      <div class="flex gap-3 pt-2">
-        <button
-          type="submit"
-          class="rounded-md bg-slate-900 px-3 py-2 font-medium text-white disabled:opacity-60"
-          [disabled]="isSubmitting()"
-        >
+      <div class="flex flex-wrap gap-3 border-t border-slate-200 pt-5">
+        <button type="submit" appButton [loading]="isSubmitting()" [disabled]="isSubmitting()">
           {{ isSubmitting() ? 'Saving…' : 'Save' }}
         </button>
-        <a routerLink="/providers" class="rounded-md border border-slate-300 px-3 py-2">Cancel</a>
+        <a appButton variant="secondary" routerLink="/providers">Cancel</a>
       </div>
     </form>
   }

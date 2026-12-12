@@ -1,11 +1,27 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { AbstractControl } from '@angular/forms';
 import { controlMessage } from './control-message';
+import { AppIcon } from './icon';
 
-/** Shows the validation message of a control; `errorId` lets inputs point at it with `aria-describedby`. */
+/**
+ * Shows the validation message of a control that has no {@link FormField} around it (a group of
+ * checkboxes, a whole row of fields); `errorId` lets it be referenced with `aria-describedby`.
+ */
 @Component({
   selector: 'app-field-error',
-  template: '<p [id]="errorId()" class="mt-1 min-h-5 text-sm text-red-700">{{ message() }}</p>',
+  imports: [AppIcon],
+  template: `
+    <p
+      [id]="errorId()"
+      class="flex items-center gap-1.5 text-xs font-medium text-red-700"
+      [class.mt-1.5]="message() !== null"
+    >
+      @if (message(); as text) {
+        <app-icon name="circleAlert" size="1rem" />
+        {{ text }}
+      }
+    </p>
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FieldError {

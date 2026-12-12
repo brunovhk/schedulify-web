@@ -1,133 +1,105 @@
-<a routerLink="/providers" class="text-sm text-slate-600 underline">Back to providers</a>
-<h1 class="mt-2 text-2xl font-semibold text-slate-900">
-  Working hours{{ provider() ? ' · ' + provider()?.name : '' }}
-</h1>
+<app-page-header
+  [heading]="'Working hours' + (provider() ? ' · ' + provider()?.name : '')"
+  backLink="/providers"
+  backLabel="Back to providers"
+  [description]="description()"
+/>
 
 @switch (status()) {
   @case ('loading') {
-    <div class="mt-6 max-w-3xl"><app-skeleton [count]="7" /></div>
+    <div class="max-w-4xl"><app-skeleton [count]="7" /></div>
   }
   @case ('error') {
-    <div class="mt-6 max-w-3xl rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-      <p>The working hours could not be loaded.</p>
-      <button type="button" class="mt-2 font-medium underline" (click)="load()">Try again</button>
+    <div appCard class="max-w-4xl">
+      <app-empty-state icon="circleAlert" heading="The working hours could not be loaded.">
+        <button type="button" appButton variant="secondary" (click)="load()">Try again</button>
+      </app-empty-state>
     </div>
   }
   @default {
-    <p class="mt-2 text-sm text-slate-600">
-      Hours are the same every week and are shown in UTC, like every other time in the application.
-      @if (!canEdit()) {
-        Only administrators can change them.
-      }
-    </p>
-
     @if (formError(); as message) {
       <p
         role="alert"
-        class="mt-4 max-w-3xl rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+        class="mb-4 flex max-w-4xl items-start gap-2 rounded-control border border-red-200 bg-red-50 p-3 text-sm text-red-800"
       >
+        <app-icon name="circleAlert" size="1.125rem" class="mt-0.5" />
         {{ message }}
       </p>
     }
 
-    <form class="mt-6 max-w-3xl" novalidate [formGroup]="form" (ngSubmit)="submit()">
-      <ul
-        formArrayName="days"
-        class="divide-y divide-slate-200 rounded-md border border-slate-200 bg-white"
-      >
-        @for (weekday of weekdays; track weekday.number; let index = $index) {
-          <li class="p-4" [formGroupName]="index">
-            <div class="flex items-center gap-2">
-              <input [id]="'day-' + weekday.number" type="checkbox" formControlName="enabled" />
-              <label
-                [for]="'day-' + weekday.number"
-                class="w-28 text-sm font-medium text-slate-900"
-              >
-                {{ weekday.name }}
-              </label>
-              @if (!days.at(index).controls.enabled.value) {
-                <span class="text-sm text-slate-500">Day off</span>
-              }
-            </div>
+    <form novalidate class="max-w-4xl" [formGroup]="form" (ngSubmit)="submit()">
+      <div appCard class="overflow-hidden">
+        <div
+          class="hidden grid-cols-[13rem_repeat(4,minmax(0,1fr))] gap-3 border-b border-slate-200 bg-slate-50/70 px-5 py-3 text-xs font-semibold tracking-wide text-slate-600 uppercase lg:grid"
+          aria-hidden="true"
+        >
+          <span>Day</span>
+          <span>Starts</span>
+          <span>Ends</span>
+          <span>Break starts</span>
+          <span>Break ends</span>
+        </div>
 
-            @if (days.at(index).controls.enabled.value) {
-              <div class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div>
+        <ul formArrayName="days" class="divide-y divide-slate-100">
+          @for (weekday of weekdays; track weekday.number; let index = $index) {
+            <li class="px-4 py-3.5 sm:px-5" [formGroupName]="index">
+              <div class="grid items-center gap-3 lg:grid-cols-[13rem_repeat(4,minmax(0,1fr))]">
+                <div class="flex items-center justify-between gap-3 lg:justify-start">
                   <label
-                    [for]="'day-' + weekday.number + '-start'"
-                    class="block text-xs text-slate-600"
+                    [for]="'day-' + weekday.number"
+                    class="flex-1 text-sm font-medium text-slate-900 lg:flex-none lg:basis-28"
                   >
-                    Starts
+                    {{ weekday.name }}
                   </label>
                   <input
-                    [id]="'day-' + weekday.number + '-start'"
-                    type="time"
-                    formControlName="start_time"
-                    class="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+                    [id]="'day-' + weekday.number"
+                    type="checkbox"
+                    appSwitch
+                    formControlName="enabled"
                   />
                 </div>
-                <div>
-                  <label
-                    [for]="'day-' + weekday.number + '-end'"
-                    class="block text-xs text-slate-600"
-                  >
-                    Ends
-                  </label>
-                  <input
-                    [id]="'day-' + weekday.number + '-end'"
-                    type="time"
-                    formControlName="end_time"
-                    class="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
-                  />
-                </div>
-                <div>
-                  <label
-                    [for]="'day-' + weekday.number + '-break-start'"
-                    class="block text-xs text-slate-600"
-                  >
-                    Break starts
-                  </label>
-                  <input
-                    [id]="'day-' + weekday.number + '-break-start'"
-                    type="time"
-                    formControlName="break_start"
-                    class="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
-                  />
-                </div>
-                <div>
-                  <label
-                    [for]="'day-' + weekday.number + '-break-end'"
-                    class="block text-xs text-slate-600"
-                  >
-                    Break ends
-                  </label>
-                  <input
-                    [id]="'day-' + weekday.number + '-break-end'"
-                    type="time"
-                    formControlName="break_end"
-                    class="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
-                  />
-                </div>
+
+                @if (days.at(index).controls.enabled.value) {
+                  <div class="grid grid-cols-2 gap-3 lg:col-span-4 lg:grid-cols-4">
+                    @for (field of timeFields; track field.control) {
+                      <div>
+                        <label
+                          [for]="'day-' + weekday.number + '-' + field.suffix"
+                          class="mb-1 block text-xs text-slate-600 lg:sr-only"
+                        >
+                          {{ field.label }}
+                        </label>
+                        <input
+                          [id]="'day-' + weekday.number + '-' + field.suffix"
+                          appControl
+                          type="time"
+                          class="tabular-nums"
+                          [formControlName]="field.control"
+                        />
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <p class="text-sm text-slate-600 lg:col-span-4">Day off</p>
+                }
               </div>
-              <app-field-error
-                [errorId]="'day-' + weekday.number + '-error'"
-                [control]="days.at(index)"
-              />
-            }
-          </li>
-        }
-      </ul>
+              @if (days.at(index).controls.enabled.value) {
+                <app-field-error
+                  [errorId]="'day-' + weekday.number + '-error'"
+                  [control]="days.at(index)"
+                />
+              }
+            </li>
+          }
+        </ul>
+      </div>
 
       @if (canEdit()) {
-        <div class="mt-4 flex gap-3">
-          <button
-            type="submit"
-            class="rounded-md bg-slate-900 px-3 py-2 font-medium text-white disabled:opacity-60"
-            [disabled]="isSubmitting()"
-          >
+        <div class="mt-5 flex flex-wrap gap-3">
+          <button type="submit" appButton [loading]="isSubmitting()" [disabled]="isSubmitting()">
             {{ isSubmitting() ? 'Saving…' : 'Save' }}
           </button>
-          <a routerLink="/providers" class="rounded-md border border-slate-300 px-3 py-2">Cancel</a>
+          <a appButton variant="secondary" routerLink="/providers">Cancel</a>
         </div>
       }
     </form>

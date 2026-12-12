@@ -34,7 +34,7 @@ class Host {
 
 const later = (): Promise<void> =>
   new Promise((resolve) => {
-    setTimeout(resolve, 5);
+    setTimeout(resolve, 20);
   });
 
 describe('Combobox', () => {

@@ -306,7 +306,7 @@ describe('ClientDetailPage', () => {
 
     http.expectOne('/api/clients/5').flush(null, { status: 500, statusText: 'x' });
     harness.detectChanges();
-    expect(textOf(element, 'div')).toContain('The client could not be loaded.');
+    expect(textOf(element, 'app-empty-state')).toContain('The client could not be loaded.');
 
     buttonLabelled(element, 'Try again').click();
     http.expectOne('/api/clients/5').flush({ data: testClient });

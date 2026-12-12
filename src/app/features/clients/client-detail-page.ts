@@ -18,13 +18,12 @@ import { APP_TIME_ZONE } from '../../shared/formatters';
 import { AppointmentQuery, EMPTY_APPOINTMENT_QUERY } from '../../shared/models/appointment-query';
 import { Appointment } from '../../shared/models/appointment.model';
 import { Client } from '../../shared/models/client.model';
-import { Pagination } from '../../shared/ui/pagination';
-import { Skeleton } from '../../shared/ui/skeleton';
+import { LIST_SCREEN_UI } from '../../shared/ui/list-screen';
 import { StatusBadge } from '../../shared/ui/status-badge';
 
 @Component({
   selector: 'app-client-detail-page',
-  imports: [DatePipe, RouterLink, Pagination, Skeleton, StatusBadge],
+  imports: [DatePipe, RouterLink, LIST_SCREEN_UI, StatusBadge],
   templateUrl: './client-detail-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

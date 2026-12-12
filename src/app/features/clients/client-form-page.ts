@@ -9,8 +9,7 @@ import { NotificationService } from '../../core/notifications/notification.servi
 import { applyServerErrors, revalidate } from '../../shared/forms/server-errors';
 import { readValidationErrors } from '../../shared/models/api.model';
 import { Client, ClientInput } from '../../shared/models/client.model';
-import { FieldError } from '../../shared/ui/field-error';
-import { Skeleton } from '../../shared/ui/skeleton';
+import { FORM_SCREEN_UI } from '../../shared/ui/form-screen';
 
 interface ClientForm {
   name: FormControl<string>;
@@ -21,7 +20,7 @@ interface ClientForm {
 
 @Component({
   selector: 'app-client-form-page',
-  imports: [ReactiveFormsModule, RouterLink, FieldError, Skeleton],
+  imports: [ReactiveFormsModule, RouterLink, FORM_SCREEN_UI],
   templateUrl: './client-form-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

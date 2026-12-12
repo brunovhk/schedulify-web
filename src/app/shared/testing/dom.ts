@@ -184,7 +184,7 @@ export function suggestions(): string[] {
 /** Waits a macrotask, which is how long the combobox needs to start a search. */
 export function nextTask(): Promise<void> {
   return new Promise((resolve) => {
-    setTimeout(resolve, 5);
+    setTimeout(resolve, 20);
   });
 }
 

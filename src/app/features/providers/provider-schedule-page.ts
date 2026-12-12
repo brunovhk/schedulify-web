@@ -1,5 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -12,8 +19,7 @@ import { workingDay } from '../../shared/forms/working-day';
 import { readErrorMessage, readValidationErrors } from '../../shared/models/api.model';
 import { Provider } from '../../shared/models/provider.model';
 import { ProviderSchedule, WEEKDAYS, WorkingDayInput } from '../../shared/models/schedule.model';
-import { FieldError } from '../../shared/ui/field-error';
-import { Skeleton } from '../../shared/ui/skeleton';
+import { FORM_SCREEN_UI } from '../../shared/ui/form-screen';
 
 interface DayForm {
   enabled: FormControl<boolean>;
@@ -34,7 +40,7 @@ const CONFLICT = 409;
 /** Weekly working hours of a provider; everyone can read them, administrators can change them. */
 @Component({
   selector: 'app-provider-schedule-page',
-  imports: [ReactiveFormsModule, RouterLink, FieldError, Skeleton],
+  imports: [ReactiveFormsModule, RouterLink, FORM_SCREEN_UI],
   templateUrl: './provider-schedule-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -48,6 +54,17 @@ export class ProviderSchedulePage {
 
   protected readonly canEdit = inject(AuthService).isAdmin;
   protected readonly weekdays = WEEKDAYS;
+  protected readonly timeFields = [
+    { control: 'start_time', suffix: 'start', label: 'Starts' },
+    { control: 'end_time', suffix: 'end', label: 'Ends' },
+    { control: 'break_start', suffix: 'break-start', label: 'Break starts' },
+    { control: 'break_end', suffix: 'break-end', label: 'Break ends' },
+  ] as const;
+  protected readonly description = computed(
+    () =>
+      'Hours are the same every week and are shown in UTC, like every other time in the application.' +
+      (this.canEdit() ? '' : ' Only administrators can change them.'),
+  );
   protected readonly provider = signal<Provider | null>(null);
   protected readonly status = signal<'loading' | 'ready' | 'error'>('loading');
   protected readonly isSubmitting = signal(false);

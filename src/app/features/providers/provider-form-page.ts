@@ -12,8 +12,7 @@ import { readValidationErrors } from '../../shared/models/api.model';
 import { EMPTY_QUERY } from '../../shared/models/pagination.model';
 import { Provider, ProviderInput } from '../../shared/models/provider.model';
 import { Service } from '../../shared/models/service.model';
-import { FieldError } from '../../shared/ui/field-error';
-import { Skeleton } from '../../shared/ui/skeleton';
+import { FORM_SCREEN_UI } from '../../shared/ui/form-screen';
 
 interface ProviderForm {
   name: FormControl<string>;
@@ -29,7 +28,7 @@ const CHECKLIST_SIZE = 100;
 
 @Component({
   selector: 'app-provider-form-page',
-  imports: [ReactiveFormsModule, RouterLink, FieldError, Skeleton],
+  imports: [ReactiveFormsModule, RouterLink, FORM_SCREEN_UI],
   templateUrl: './provider-form-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
