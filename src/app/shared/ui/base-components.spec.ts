@@ -9,7 +9,7 @@ import { AppButton } from './button';
 import { EmptyState } from './empty-state';
 import { AppControl, FormField } from './form-field';
 import { PageHeader } from './page-header';
-import { MenuItem, RowMenu } from './row-menu';
+import { Menu, MenuItem } from './menu';
 import { AppSwitch } from './switch';
 import { TABLE_DIRECTIVES } from './table';
 
@@ -230,12 +230,12 @@ describe('Responsive table', () => {
 
 @Component({
   selector: 'app-menu-host',
-  imports: [RowMenu, MenuItem],
+  imports: [Menu, MenuItem],
   template: `
-    <app-row-menu label="Actions for Jane">
+    <app-menu label="Actions for Jane">
       <a appMenuItem href="/edit" aria-label="Edit Jane">Edit</a>
       <button appMenuItem type="button" tone="danger" (click)="deleted.set(true)">Delete</button>
-    </app-row-menu>
+    </app-menu>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -243,7 +243,7 @@ class MenuHost {
   readonly deleted = signal(false);
 }
 
-describe('RowMenu', () => {
+describe('Menu', () => {
   async function open(): Promise<{
     trigger: HTMLButtonElement;
     host: MenuHost;

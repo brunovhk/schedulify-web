@@ -14,7 +14,7 @@ import {
 import { FOCUS_RING } from './classes';
 import { AppIcon } from './icon';
 
-/** An entry of a {@link RowMenu}: a link or a button. */
+/** An entry of a {@link Menu}: a link or a button. */
 @Directive({
   selector: 'a[appMenuItem], button[appMenuItem]',
   host: {
@@ -42,18 +42,20 @@ export class MenuItem {
   }
 }
 
+const DEFAULT_TRIGGER = `inline-flex size-9 items-center justify-center rounded-control text-slate-600 hover:bg-slate-100 hover:text-slate-900 ${FOCUS_RING}`;
+
 const POSITIONS: ConnectedPosition[] = [
   { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 4 },
   { originX: 'end', originY: 'top', overlayX: 'end', overlayY: 'bottom', offsetY: -4 },
 ];
 
 /**
- * A "more actions" button that opens a menu of {@link MenuItem}s. It follows the menu button
+ * A button that opens a menu of {@link MenuItem}s. By default it is a "more actions" icon button for table rows; put an element with `menuTrigger` inside to use your own content (and `triggerClass` for its styling). It follows the menu button
  * pattern: Enter, Space or the arrow keys open it, the arrows, Home and End move between items,
  * Escape closes it and gives the focus back to the button.
  */
 @Component({
-  selector: 'app-row-menu',
+  selector: 'app-menu',
   imports: [CdkConnectedOverlay, CdkOverlayOrigin, AppIcon],
   template: `
     <button
@@ -61,14 +63,16 @@ const POSITIONS: ConnectedPosition[] = [
       type="button"
       cdkOverlayOrigin
       #origin="cdkOverlayOrigin"
-      class="inline-flex size-9 items-center justify-center rounded-control text-slate-600 hover:bg-slate-100 hover:text-slate-900 ${FOCUS_RING}"
+      [class]="triggerClass()"
       aria-haspopup="menu"
       [attr.aria-expanded]="isOpen()"
       [attr.aria-label]="label()"
       (click)="toggle()"
       (keydown)="onTriggerKeydown($event)"
     >
-      <app-icon name="ellipsis" />
+      <ng-content select="[menuTrigger]">
+        <app-icon name="ellipsis" />
+      </ng-content>
     </button>
     <ng-template
       cdkConnectedOverlay
@@ -93,9 +97,10 @@ const POSITIONS: ConnectedPosition[] = [
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class RowMenu {
+export class Menu {
   /** Accessible name of the button, for example "Actions for Jane Doe". */
   readonly label = input.required<string>();
+  readonly triggerClass = input(DEFAULT_TRIGGER);
 
   protected readonly isOpen = signal(false);
   protected readonly positions = POSITIONS;

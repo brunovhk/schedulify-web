@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
 import { ShellLayout } from './shell-layout';
 
 describe('ShellLayout', () => {
@@ -34,6 +35,21 @@ describe('ShellLayout', () => {
         provideHttpClientTesting(),
       ],
     });
+    TestBed.inject(AuthService)
+      .login({ email: 'jane@example.com', password: 'secret' })
+      .subscribe();
+    TestBed.inject(HttpTestingController)
+      .expectOne('/api/auth/login')
+      .flush({
+        data: {
+          id: 1,
+          name: 'Jane Doe',
+          email: 'jane@example.com',
+          role: 'admin',
+          created_at: null,
+          updated_at: null,
+        },
+      });
     fixture = TestBed.createComponent(ShellLayout);
     element = fixture.nativeElement as HTMLElement;
     await fixture.whenStable();
@@ -72,10 +88,26 @@ describe('ShellLayout', () => {
     expect(isMenuOpen()).toBe(false);
   });
 
-  it('signs out and opens the login page', () => {
+  it('shows who is signed in', () => {
+    expect(query('header').textContent).toContain('Jane Doe');
+    expect(query('header').textContent).toContain('Administrator');
+  });
+
+  it('marks the current page in the navigation', async () => {
+    await TestBed.inject(Router).navigateByUrl('/dashboard');
+    await fixture.whenStable();
+
+    expect(query('nav a[aria-current=page]').textContent.trim()).toBe('Dashboard');
+  });
+
+  it('signs out from the account menu and opens the login page', async () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
-    query('header button:not([aria-controls])').click();
+    await click('header button[aria-haspopup=menu]');
+    const signOut = Array.from(document.querySelectorAll<HTMLElement>('[role=menuitem]')).find(
+      (item) => item.textContent.trim() === 'Sign out',
+    );
+    signOut?.click();
     TestBed.inject(HttpTestingController).expectOne('/api/auth/logout').flush(null);
 
     expect(navigate).toHaveBeenCalledWith(['/login']);
