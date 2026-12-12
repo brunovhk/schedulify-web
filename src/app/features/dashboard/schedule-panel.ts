@@ -69,16 +69,20 @@ const ROWS_SHOWN = 8;
               @for (appointment of shown(); track appointment.id) {
                 <li
                   class="grid grid-cols-[4.25rem_2.25rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 px-4 py-3 sm:grid-cols-[4.25rem_2.25rem_minmax(0,1fr)_auto]"
-                  [class.opacity-70]="
-                    appointment.status === 'completed' || appointment.status === 'cancelled'
-                  "
                 >
                   <span class="text-sm font-medium text-slate-900 tabular-nums">
                     {{ appointment.starts_at | date: 'shortTime' : timeZone }}
                   </span>
                   <app-avatar [name]="appointment.client.name" />
                   <span class="min-w-0">
-                    <span class="block truncate text-sm font-medium text-slate-900">
+                    <span
+                      class="block truncate text-sm font-medium"
+                      [class]="
+                        appointment.status === 'completed' || appointment.status === 'cancelled'
+                          ? 'text-slate-600'
+                          : 'text-slate-900'
+                      "
+                    >
                       {{ appointment.client.name }}
                     </span>
                     <span class="block truncate text-xs text-slate-600">
