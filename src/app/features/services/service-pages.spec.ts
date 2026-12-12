@@ -95,7 +95,7 @@ describe('ServiceListPage', () => {
 
   it('shows durations, prices and status', async () => {
     await open();
-    expect(element.querySelector('.animate-pulse')).not.toBeNull();
+    expect(element.querySelector('[data-skeleton-row]')).not.toBeNull();
     await show();
 
     const [first, second] = Array.from(element.querySelectorAll('tbody tr')).map(

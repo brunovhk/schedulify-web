@@ -84,12 +84,12 @@ describe('ProviderListPage', () => {
 
   it('shows a skeleton while loading and then the providers', async () => {
     await open();
-    expect(element.querySelector('.animate-pulse')).not.toBeNull();
+    expect(element.querySelector('[data-skeleton-row]')).not.toBeNull();
     expect(element.querySelector('section')?.getAttribute('aria-busy')).toBe('true');
 
     await show();
 
-    expect(element.querySelector('.animate-pulse')).toBeNull();
+    expect(element.querySelector('[data-skeleton-row]')).toBeNull();
     expect(textOf(element, 'tbody tr')).toContain('Marcus Reed');
     expect(textOf(element, 'tbody tr')).toContain('marcus.reed@schedulify.test');
     expect(textOf(element, 'tbody tr')).toContain('Physiotherapy Session');

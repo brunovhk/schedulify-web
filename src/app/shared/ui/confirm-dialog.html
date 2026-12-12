@@ -10,7 +10,7 @@
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
       aria-describedby="confirm-dialog-message"
-      class="w-full max-w-md rounded-card bg-white p-6 shadow-xl"
+      class="w-full max-w-md motion-safe:animate-enter rounded-card bg-white p-6 shadow-xl"
       (click)="$event.stopPropagation()"
       (keydown)="$event.stopPropagation(); onKeydown($event)"
       tabindex="-1"

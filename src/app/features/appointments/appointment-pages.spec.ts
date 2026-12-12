@@ -125,7 +125,7 @@ describe('AppointmentListPage', () => {
   it('shows each appointment with its time in UTC and status', async () => {
     const { element, show, http } = await open();
 
-    expect(element.querySelector('.animate-pulse')).not.toBeNull();
+    expect(element.querySelector('[data-skeleton-row]')).not.toBeNull();
     await show([testAppointment]);
 
     const row = textOf(element, 'tbody tr');

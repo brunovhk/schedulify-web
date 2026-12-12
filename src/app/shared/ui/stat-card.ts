@@ -63,7 +63,7 @@ export type StatStatus = 'loading' | 'loaded' | 'error';
       }
       @default {
         <p
-          class="mt-3 h-9 text-3xl leading-9 font-semibold tracking-tight text-slate-900 tabular-nums"
+          class="mt-3 h-9 motion-safe:animate-enter text-3xl leading-9 font-semibold tracking-tight text-slate-900 tabular-nums"
         >
           {{ value() }}
         </p>

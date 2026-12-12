@@ -65,7 +65,7 @@ const ROWS_SHOWN = 8;
               </a>
             </div>
           } @else {
-            <ul class="divide-y divide-slate-100">
+            <ul class="divide-y divide-slate-100 motion-safe:animate-enter">
               @for (appointment of shown(); track appointment.id) {
                 <li
                   class="grid grid-cols-[4.25rem_2.25rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 px-4 py-3 sm:grid-cols-[4.25rem_2.25rem_minmax(0,1fr)_auto]"
