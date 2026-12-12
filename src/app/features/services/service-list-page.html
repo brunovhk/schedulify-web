@@ -109,7 +109,7 @@
                     }
                   </td>
                   <td appCell="Duration" class="text-slate-700 tabular-nums">
-                    {{ formatDuration(service.duration_minutes) }}
+                    {{ service.duration_minutes | duration }}
                   </td>
                   <td appCell="Price" class="text-slate-700 tabular-nums">
                     {{ service.price_cents / 100 | currency: currency }}
