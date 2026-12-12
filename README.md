@@ -48,8 +48,15 @@ address rather than per email address and client.
   API allows for each status (confirm, complete, no-show, cancel, reschedule). Booking and
   rescheduling pick from the open times the API reports for the provider, service and day.
 - Every time is shown in UTC, which is how the API stores times and working hours, so a time
-  never appears to fall outside a provider's hours. The pick lists on the booking screen and the
-  filters on the appointments list load up to 100 clients and providers.
+  never appears to fall outside a provider's hours. Clients are searched on the server as you
+  type; providers are listed up to the API's page size of 100.
+- Status changes (confirm, complete, no-show, cancel) show their result at once and are put back
+  if the API refuses them. Booking and rescheduling wait for the API, as they depend on rules and
+  free times only the server knows.
+- **Dashboard**: today's and tomorrow's schedule plus the number of appointments awaiting
+  confirmation, active providers, active services and clients, each linking to the list it comes
+  from. Every block loads on its own, so one failing request leaves the rest working and can be
+  retried alone.
 
 ## Requirements
 
@@ -125,7 +132,29 @@ Packages added for it, all pinned to exact versions:
 | `@axe-core/playwright` (dev)         | Automated accessibility checks                                       | MPL-2.0    |
 
 Screenshots of every screen at 390, 768 and 1280 px, before and after, are in
-`docs/screenshots/stage-5/`.
+`docs/screenshots/stage-5/`; the dashboard's are in `docs/screenshots/stage-6/`.
+
+## Dashboard data
+
+The API has no statistics endpoint and the dashboard does not need one: counts come from the
+`meta.total` of one-item pages (`per_page=1`) and the schedules from the appointments list
+filtered by day. That makes six small requests, made in parallel when the page opens. Two limits
+of the API shape what is shown: appointments can only be filtered by a single day, so the
+schedule covers today and tomorrow, and clients have no "active" flag, so the card counts all
+registered clients.
+
+## Accessibility and performance
+
+- After navigating to another page the focus moves to its heading and the title is announced to
+  screen readers; changing a filter or page number keeps the focus where it is. A "Skip to
+  content" link is the first Tab stop.
+- Skeletons keep the size of the content they stand in for, a list that reloads keeps its rows on
+  screen, and all animation is switched off for people who prefer reduced motion.
+- The end-to-end suite runs axe (WCAG 2.1 A and AA) on every screen and on the open menu,
+  combobox, dialog and navigation drawer, in three viewports.
+- A performance audit found no duplicate requests; every component uses `OnPush` (enforced by
+  lint) and every loop has a `track` expression. Screens load only their own lazy chunk; the
+  initial bundle is about 358 kB (93 kB transferred).
 
 ## End-to-end tests
 
