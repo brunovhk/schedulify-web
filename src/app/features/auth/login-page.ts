@@ -7,7 +7,8 @@ import { AuthService } from '../../core/auth/auth.service';
 import { safeReturnUrl } from '../../core/auth/return-url';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { applyServerErrors, revalidate } from '../../shared/forms/server-errors';
-import { FieldError } from '../../shared/ui/field-error';
+import { AppButton } from '../../shared/ui/button';
+import { AppControl, FormField } from '../../shared/ui/form-field';
 import { readValidationErrors } from '../../shared/models/api.model';
 
 interface LoginForm {
@@ -17,7 +18,7 @@ interface LoginForm {
 
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule, FieldError],
+  imports: [ReactiveFormsModule, FormField, AppControl, AppButton],
   templateUrl: './login-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

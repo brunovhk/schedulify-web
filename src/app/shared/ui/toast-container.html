@@ -1,16 +1,30 @@
 <div
-  class="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex flex-col items-center gap-2 px-4"
+  class="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex flex-col items-center gap-2 px-4 sm:inset-x-auto sm:right-4 sm:items-end"
 >
   @for (toast of notifications.toasts(); track toast.id) {
     <div
-      class="pointer-events-auto flex items-center gap-4 rounded-md px-4 py-3 text-sm text-white"
-      [class.bg-slate-900]="toast.kind === 'success'"
-      [class.bg-red-800]="toast.kind === 'error'"
+      class="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-card border border-l-4 bg-white p-4 text-sm shadow-lg"
+      [class]="
+        toast.kind === 'error'
+          ? 'border-red-200 border-l-red-600'
+          : 'border-slate-200 border-l-brand-600'
+      "
       [attr.role]="toast.kind === 'error' ? 'alert' : 'status'"
     >
-      <span>{{ toast.message }}</span>
-      <button type="button" class="font-medium underline" (click)="notifications.dismiss(toast.id)">
-        Dismiss
+      <app-icon
+        [name]="toast.kind === 'error' ? 'circleAlert' : 'circleCheck'"
+        size="1.25rem"
+        class="mt-px shrink-0"
+        [class]="toast.kind === 'error' ? 'text-red-700' : 'text-brand-700'"
+      />
+      <p class="min-w-0 flex-1 text-slate-900">{{ toast.message }}</p>
+      <button
+        type="button"
+        class="-m-1 inline-flex size-7 shrink-0 items-center justify-center rounded-control text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+        aria-label="Dismiss"
+        (click)="notifications.dismiss(toast.id)"
+      >
+        <app-icon name="x" size="1rem" />
       </button>
     </div>
   }

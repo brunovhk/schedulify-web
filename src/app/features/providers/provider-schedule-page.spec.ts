@@ -250,7 +250,7 @@ describe('ProviderSchedulePage', () => {
     http.expectOne('/api/providers/3').flush(null, { status: 500, statusText: 'x' });
     expect(http.expectOne('/api/providers/3/schedules').cancelled).toBe(true);
     harness.detectChanges();
-    expect(textOf(element, 'div')).toContain('The working hours could not be loaded.');
+    expect(textOf(element, 'app-empty-state')).toContain('The working hours could not be loaded.');
 
     buttonLabelled(element, 'Try again').click();
     http.expectOne('/api/providers/3').flush({ data: testProvider });

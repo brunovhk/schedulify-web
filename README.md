@@ -98,13 +98,56 @@ Serve it over HTTPS, for example behind a reverse proxy that terminates TLS.
 | `npm run lint`        | Lint TypeScript and templates                   |
 | `npm run typecheck`   | Type-check application, tests, templates, BFF   |
 | `npm run format`      | Format files with Prettier                      |
+| `npm run test:e2e`    | Run the Playwright end-to-end suite (see below) |
 | `npm run check`       | Run every quality gate required before a commit |
+
+## Design system
+
+The interface is light-only, calm and clinic-friendly, with one teal accent, the Inter variable
+font (self-hosted, no CDN) and 40 px controls. Tokens live in the `@theme` block of
+`src/styles.css` (`brand-*` colours, `canvas` background, control and card radii, card shadow);
+components only use Tailwind utilities. Colour is never the only carrier of meaning, focus rings
+are always visible, and every screen is checked with axe (WCAG 2.1 A and AA).
+
+Reusable pieces are in `src/app/shared/ui/`: button and icon-button directives, card, badge,
+avatar, page header, empty state, switch, form field with its control directive, responsive table
+(a table from `lg`, cards below), menu, searchable combobox, month day picker, toasts and the
+confirmation dialog.
+
+Packages added for it, all pinned to exact versions:
+
+| Package                              | Why                                                                  | Licence    |
+| ------------------------------------ | -------------------------------------------------------------------- | ---------- |
+| `@angular/cdk`                       | Overlay positioning for menu and combobox, focus trap for the drawer | MIT        |
+| `@ng-icons/core`, `@ng-icons/lucide` | SVG icons; only the icons in `shared/ui/icon.ts` reach the bundle    | MIT / ISC  |
+| `@fontsource-variable/inter`         | Self-hosted Inter; only the latin and latin-ext subsets are loaded   | OFL-1.1    |
+| `@playwright/test` (dev)             | End-to-end tests and screenshots                                     | Apache-2.0 |
+| `@axe-core/playwright` (dev)         | Automated accessibility checks                                       | MPL-2.0    |
+
+Screenshots of every screen at 390, 768 and 1280 px, before and after, are in
+`docs/screenshots/stage-5/`.
+
+## End-to-end tests
+
+The suite in `e2e/` drives the real application and API in three viewports (desktop 1280,
+tablet 768, mobile 390). It is not part of `npm run check` because it needs the API running with
+its demo data.
+
+```bash
+npx playwright install chromium   # once
+npm run test:e2e
+```
+
+`npm start` is launched automatically unless the application is already running. Specs only
+create records named with the `E2E` prefix, and the global teardown removes them through the API
+container's `php artisan tinker`. The API repository is expected at `../schedulify-api`; set
+`API_DIR` to use another folder. Without Docker the teardown only prints a warning.
 
 ## Structure
 
 - `server/` – Backend for Frontend
 - `src/app/core/` – authentication, interceptors, guards, notifications and API data services
-- `src/app/shared/` – models, form helpers and reusable UI (pagination, confirmation dialog,
-  field errors, toasts, skeletons)
+- `src/app/shared/` – models, form helpers and the design system's UI components (`shared/ui/`)
+- `e2e/` – Playwright specs, run against the real API
 - `src/app/features/` – lazy-loaded domain features
 - `src/app/layouts/` – application layouts

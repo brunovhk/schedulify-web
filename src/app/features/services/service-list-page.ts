@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ReactiveFormsModule } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
 import { ManagedList } from '../../core/api/managed-list';
@@ -11,16 +11,15 @@ import { CURRENCY_CODE, formatDuration } from '../../shared/formatters';
 import { EMPTY_QUERY } from '../../shared/models/pagination.model';
 import { Provider } from '../../shared/models/provider.model';
 import { Service } from '../../shared/models/service.model';
-import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
-import { Pagination } from '../../shared/ui/pagination';
-import { Skeleton } from '../../shared/ui/skeleton';
+import { Combobox, ComboboxOption, searchIn } from '../../shared/ui/combobox';
+import { LIST_SCREEN_UI } from '../../shared/ui/list-screen';
 import { CurrencyPipe } from '@angular/common';
 
 const FILTER_OPTIONS_SIZE = 100;
 
 @Component({
   selector: 'app-service-list-page',
-  imports: [ReactiveFormsModule, RouterLink, CurrencyPipe, ConfirmDialog, Pagination, Skeleton],
+  imports: [FormsModule, ReactiveFormsModule, RouterLink, CurrencyPipe, Combobox, LIST_SCREEN_UI],
   templateUrl: './service-list-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -48,22 +47,27 @@ export class ServiceListPage {
     { initialValue: [] },
   );
 
+  protected readonly providerComboOptions = computed(() =>
+    this.providerOptions().map((provider): ComboboxOption => ({
+      id: provider.id,
+      label: provider.name,
+      detail: provider.specialty,
+    })),
+  );
+  protected readonly searchProviders = searchIn(() => this.providerComboOptions());
+
   protected onStatusChange(value: string): void {
     this.screen.show({ isActive: value === '' ? null : value === 'true', page: 1 });
   }
 
-  protected onProviderChange(value: string): void {
-    this.screen.show({ relatedId: value === '' ? null : Number(value), page: 1 });
+  protected onProviderChange(providerId: number | null): void {
+    this.screen.show({ relatedId: providerId, page: 1 });
   }
 
   protected statusValue(): string {
     const isActive = this.screen.query().isActive;
 
     return isActive === null ? '' : String(isActive);
-  }
-
-  protected providerValue(): string {
-    return String(this.screen.query().relatedId ?? '');
   }
 
   protected deleteMessage(): string {

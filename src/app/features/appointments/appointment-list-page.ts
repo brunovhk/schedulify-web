@@ -1,9 +1,17 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { catchError, finalize, forkJoin, of } from 'rxjs';
+import { catchError, finalize, map, of } from 'rxjs';
 import { AppointmentService } from '../../core/api/appointment.service';
 import { ClientService } from '../../core/api/client.service';
 import { ProviderService } from '../../core/api/provider.service';
@@ -26,16 +34,22 @@ import {
   availableActions,
   isAppointmentStatus,
 } from '../../shared/models/appointment.model';
-import { Client } from '../../shared/models/client.model';
 import { EMPTY_QUERY } from '../../shared/models/pagination.model';
 import { Provider } from '../../shared/models/provider.model';
-import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
-import { Pagination } from '../../shared/ui/pagination';
-import { Skeleton } from '../../shared/ui/skeleton';
+import {
+  Combobox,
+  ComboboxLookup,
+  ComboboxOption,
+  ComboboxSearch,
+  searchIn,
+} from '../../shared/ui/combobox';
+import { LIST_SCREEN_UI } from '../../shared/ui/list-screen';
 import { StatusBadge } from '../../shared/ui/status-badge';
 
-/** The API's largest page; plenty for the filter lists. */
+/** The API's largest page; plenty for the provider filter. */
 const FILTER_LIST_SIZE = 100;
+/** How many clients the client filter suggests at once. */
+const CLIENT_SUGGESTIONS = 20;
 const NOT_FOUND = 404;
 
 /** The status each button moves an appointment to. */
@@ -57,7 +71,7 @@ const ACTION_LABELS: Readonly<Record<AppointmentAction, string>> = {
 
 @Component({
   selector: 'app-appointment-list-page',
-  imports: [DatePipe, RouterLink, ConfirmDialog, Pagination, Skeleton, StatusBadge],
+  imports: [DatePipe, FormsModule, RouterLink, Combobox, LIST_SCREEN_UI, StatusBadge],
   templateUrl: './appointment-list-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -75,7 +89,6 @@ export class AppointmentListPage {
   protected readonly store = this.appointments.list;
   protected readonly query = signal<AppointmentQuery>(EMPTY_APPOINTMENT_QUERY);
   protected readonly providers = signal<readonly Provider[]>([]);
-  protected readonly clients = signal<readonly Client[]>([]);
   protected readonly statuses = APPOINTMENT_STATUSES.map((status) => ({
     value: status,
     label: STATUS_LABELS[status],
@@ -83,6 +96,39 @@ export class AppointmentListPage {
   protected readonly cancelTarget = signal<Appointment | null>(null);
   /** The appointment a request is in flight for; its buttons are disabled meanwhile. */
   protected readonly busyId = signal<number | null>(null);
+
+  protected readonly providerOptions = computed(() =>
+    this.providers().map((provider): ComboboxOption => ({
+      id: provider.id,
+      label: provider.name,
+      detail: provider.specialty,
+    })),
+  );
+  protected readonly searchProviders: ComboboxSearch = searchIn(() => this.providerOptions());
+
+  /** Clients are searched on the server, so the list is never capped at one page. */
+  protected readonly searchClients: ComboboxSearch = (term) =>
+    this.clientService
+      .fetch({ ...EMPTY_QUERY, search: term.trim(), perPage: CLIENT_SUGGESTIONS })
+      .pipe(
+        map((page) =>
+          page.data.map((client): ComboboxOption => ({
+            id: client.id,
+            label: client.name,
+            detail: client.email,
+          })),
+        ),
+      );
+
+  protected readonly lookupClient: ComboboxLookup = (id) =>
+    this.clientService.get(id).pipe(
+      map((client): ComboboxOption | null => ({
+        id: client.id,
+        label: client.name,
+        detail: client.email,
+      })),
+      catchError(() => of(null)),
+    );
 
   constructor() {
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
@@ -96,19 +142,15 @@ export class AppointmentListPage {
       this.store.cancel();
     });
 
-    // Filters are optional extras: the list works without them if these fail.
-    forkJoin([
-      this.providerService
-        .fetch({ ...EMPTY_QUERY, perPage: FILTER_LIST_SIZE })
-        .pipe(catchError(() => of(null))),
-      this.clientService
-        .fetch({ ...EMPTY_QUERY, perPage: FILTER_LIST_SIZE })
-        .pipe(catchError(() => of(null))),
-    ])
-      .pipe(takeUntilDestroyed())
-      .subscribe(([providers, clients]) => {
+    // The provider filter is an optional extra: the list works without it if this fails.
+    this.providerService
+      .fetch({ ...EMPTY_QUERY, perPage: FILTER_LIST_SIZE })
+      .pipe(
+        catchError(() => of(null)),
+        takeUntilDestroyed(),
+      )
+      .subscribe((providers) => {
         this.providers.set(providers?.data ?? []);
-        this.clients.set(clients?.data ?? []);
       });
   }
 
@@ -133,12 +175,12 @@ export class AppointmentListPage {
     this.show({ date: value === '' ? null : value, page: 1 });
   }
 
-  protected onProvider(value: string): void {
-    this.show({ providerId: value === '' ? null : Number(value), page: 1 });
+  protected onProvider(providerId: number | null): void {
+    this.show({ providerId, page: 1 });
   }
 
-  protected onClient(value: string): void {
-    this.show({ clientId: value === '' ? null : Number(value), page: 1 });
+  protected onClient(clientId: number | null): void {
+    this.show({ clientId, page: 1 });
   }
 
   protected onStatus(value: string): void {

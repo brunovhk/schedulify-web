@@ -7,6 +7,8 @@ import {
   output,
   viewChild,
 } from '@angular/core';
+import { AppButton } from './button';
+import { AppIcon } from './icon';
 
 /**
  * A modal confirmation. Focus starts on the safe choice, stays inside the dialog and returns
@@ -15,6 +17,7 @@ import {
  */
 @Component({
   selector: 'app-confirm-dialog',
+  imports: [AppButton, AppIcon],
   templateUrl: './confirm-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

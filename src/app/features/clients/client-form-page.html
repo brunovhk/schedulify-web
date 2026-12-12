@@ -1,81 +1,50 @@
-<a routerLink="/clients" class="text-sm text-slate-600 underline">Back to clients</a>
-<h1 class="mt-2 text-2xl font-semibold text-slate-900">
-  {{ isEditing ? 'Edit client' : 'New client' }}
-</h1>
+<app-page-header
+  [heading]="isEditing ? 'Edit client' : 'New client'"
+  backLink="/clients"
+  backLabel="Back to clients"
+/>
 
 @switch (status()) {
   @case ('loading') {
-    <div class="mt-6 max-w-xl"><app-skeleton [count]="4" /></div>
+    <div class="max-w-2xl"><app-skeleton [count]="4" /></div>
   }
   @case ('error') {
-    <div class="mt-6 max-w-xl rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-      <p>The form could not be loaded.</p>
-      <button type="button" class="mt-2 font-medium underline" (click)="load()">Try again</button>
+    <div appCard class="max-w-2xl">
+      <app-empty-state icon="circleAlert" heading="The form could not be loaded.">
+        <button type="button" appButton variant="secondary" (click)="load()">Try again</button>
+      </app-empty-state>
     </div>
   }
   @default {
-    <form class="mt-6 max-w-xl space-y-4" novalidate [formGroup]="form" (ngSubmit)="submit()">
-      <div>
-        <label for="name" class="block text-sm font-medium text-slate-700">Name</label>
-        <input
-          id="name"
-          type="text"
-          formControlName="name"
-          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-          [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid"
-          aria-describedby="name-error"
-        />
-        <app-field-error errorId="name-error" [control]="form.controls.name" />
+    <form
+      appCard
+      class="max-w-2xl space-y-5 p-5 sm:p-6"
+      novalidate
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+    >
+      <app-form-field label="Name" controlId="name" [control]="form.controls.name">
+        <input id="name" appControl type="text" formControlName="name" />
+      </app-form-field>
+
+      <div class="grid gap-5 sm:grid-cols-2">
+        <app-form-field label="Email" controlId="email" [control]="form.controls.email">
+          <input id="email" appControl type="email" formControlName="email" />
+        </app-form-field>
+        <app-form-field label="Phone" controlId="phone" [control]="form.controls.phone">
+          <input id="phone" appControl type="tel" formControlName="phone" />
+        </app-form-field>
       </div>
 
-      <div>
-        <label for="email" class="block text-sm font-medium text-slate-700">Email</label>
-        <input
-          id="email"
-          type="email"
-          formControlName="email"
-          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-          [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
-          aria-describedby="email-error"
-        />
-        <app-field-error errorId="email-error" [control]="form.controls.email" />
-      </div>
+      <app-form-field label="Notes" controlId="notes" [control]="form.controls.notes">
+        <textarea id="notes" appControl rows="4" formControlName="notes"></textarea>
+      </app-form-field>
 
-      <div>
-        <label for="phone" class="block text-sm font-medium text-slate-700">Phone</label>
-        <input
-          id="phone"
-          type="tel"
-          formControlName="phone"
-          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-          [attr.aria-invalid]="form.controls.phone.touched && form.controls.phone.invalid"
-          aria-describedby="phone-error"
-        />
-        <app-field-error errorId="phone-error" [control]="form.controls.phone" />
-      </div>
-
-      <div>
-        <label for="notes" class="block text-sm font-medium text-slate-700">Notes</label>
-        <textarea
-          id="notes"
-          rows="4"
-          formControlName="notes"
-          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-          [attr.aria-invalid]="form.controls.notes.touched && form.controls.notes.invalid"
-          aria-describedby="notes-error"
-        ></textarea>
-        <app-field-error errorId="notes-error" [control]="form.controls.notes" />
-      </div>
-
-      <div class="flex gap-3 pt-2">
-        <button
-          type="submit"
-          class="rounded-md bg-slate-900 px-3 py-2 font-medium text-white disabled:opacity-60"
-          [disabled]="isSubmitting()"
-        >
+      <div class="flex flex-wrap gap-3 border-t border-slate-200 pt-5">
+        <button type="submit" appButton [loading]="isSubmitting()" [disabled]="isSubmitting()">
           {{ isSubmitting() ? 'Saving…' : 'Save' }}
         </button>
-        <a routerLink="/clients" class="rounded-md border border-slate-300 px-3 py-2">Cancel</a>
+        <a appButton variant="secondary" routerLink="/clients">Cancel</a>
       </div>
     </form>
   }

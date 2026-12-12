@@ -1,122 +1,103 @@
-<a routerLink="/services" class="text-sm text-slate-600 underline">Back to services</a>
-<h1 class="mt-2 text-2xl font-semibold text-slate-900">
-  {{ isEditing ? 'Edit service' : 'New service' }}
-</h1>
+<app-page-header
+  [heading]="isEditing ? 'Edit service' : 'New service'"
+  backLink="/services"
+  backLabel="Back to services"
+/>
 
 @switch (status()) {
   @case ('loading') {
-    <div class="mt-6 max-w-xl"><app-skeleton [count]="4" /></div>
+    <div class="max-w-2xl"><app-skeleton [count]="4" /></div>
   }
   @case ('error') {
-    <div class="mt-6 max-w-xl rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-      <p>The form could not be loaded.</p>
-      <button type="button" class="mt-2 font-medium underline" (click)="load()">Try again</button>
+    <div appCard class="max-w-2xl">
+      <app-empty-state icon="circleAlert" heading="The form could not be loaded.">
+        <button type="button" appButton variant="secondary" (click)="load()">Try again</button>
+      </app-empty-state>
     </div>
   }
   @default {
-    <form class="mt-6 max-w-xl space-y-4" novalidate [formGroup]="form" (ngSubmit)="submit()">
-      <div>
-        <label for="name" class="block text-sm font-medium text-slate-700">Name</label>
-        <input
-          id="name"
-          type="text"
-          formControlName="name"
-          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-          [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid"
-          aria-describedby="name-error"
-        />
-        <app-field-error errorId="name-error" [control]="form.controls.name" />
-      </div>
+    <form
+      appCard
+      class="max-w-2xl space-y-5 p-5 sm:p-6"
+      novalidate
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+    >
+      <app-form-field label="Name" controlId="name" [control]="form.controls.name">
+        <input id="name" appControl type="text" formControlName="name" />
+      </app-form-field>
 
-      <div>
-        <label for="description" class="block text-sm font-medium text-slate-700">
-          Description
-        </label>
-        <textarea
-          id="description"
-          rows="3"
-          formControlName="description"
-          class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-          [attr.aria-invalid]="
-            form.controls.description.touched && form.controls.description.invalid
-          "
-          aria-describedby="description-error"
-        ></textarea>
-        <app-field-error errorId="description-error" [control]="form.controls.description" />
-      </div>
+      <app-form-field
+        label="Description"
+        controlId="description"
+        [control]="form.controls.description"
+      >
+        <textarea id="description" appControl rows="3" formControlName="description"></textarea>
+      </app-form-field>
 
-      <div class="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label for="duration_minutes" class="block text-sm font-medium text-slate-700">
-            Duration (minutes)
-          </label>
+      <div class="grid gap-5 sm:grid-cols-2">
+        <app-form-field
+          label="Duration (minutes)"
+          controlId="duration_minutes"
+          [control]="form.controls.duration_minutes"
+        >
           <input
             id="duration_minutes"
+            appControl
             type="number"
             min="5"
             max="480"
+            class="tabular-nums"
             [step]="durationStep"
             formControlName="duration_minutes"
-            class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-            [attr.aria-invalid]="
-              form.controls.duration_minutes.touched && form.controls.duration_minutes.invalid
-            "
-            aria-describedby="duration_minutes-error"
           />
-          <app-field-error
-            errorId="duration_minutes-error"
-            [control]="form.controls.duration_minutes"
-          />
-        </div>
-
-        <div>
-          <label for="price" class="block text-sm font-medium text-slate-700">Price</label>
+        </app-form-field>
+        <app-form-field label="Price" controlId="price" [control]="form.controls.price">
           <input
             id="price"
+            appControl
             type="text"
             inputmode="decimal"
             placeholder="90.00"
+            class="tabular-nums"
             formControlName="price"
-            class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-            [attr.aria-invalid]="form.controls.price.touched && form.controls.price.invalid"
-            aria-describedby="price-error"
           />
-          <app-field-error errorId="price-error" [control]="form.controls.price" />
-        </div>
+        </app-form-field>
       </div>
 
-      <div class="flex items-center gap-2">
-        <input id="is_active" type="checkbox" formControlName="is_active" />
-        <label for="is_active" class="text-sm font-medium text-slate-700">Active</label>
+      <div
+        class="flex items-center justify-between gap-4 rounded-control border border-slate-200 px-4 py-3"
+      >
+        <div>
+          <label for="is_active" class="text-sm font-medium text-slate-800">Active</label>
+          <p class="text-xs text-slate-600">Inactive services cannot be booked.</p>
+        </div>
+        <input id="is_active" type="checkbox" appSwitch formControlName="is_active" />
       </div>
 
       @if (isEditing) {
         <section aria-labelledby="offered-by">
-          <h2 id="offered-by" class="text-sm font-medium text-slate-700">Offered by</h2>
+          <h2 id="offered-by" class="text-sm font-medium text-slate-800">Offered by</h2>
           @if (offeredBy().length === 0) {
             <p class="mt-1 text-sm text-slate-600">No provider offers this service yet.</p>
           } @else {
-            <ul class="mt-1 space-y-1 text-sm text-slate-700">
+            <ul class="mt-2 flex flex-wrap gap-2 text-sm text-slate-700">
               @for (provider of offeredBy(); track provider.id) {
-                <li>{{ provider.name }}</li>
+                <li class="rounded-full bg-slate-100 px-3 py-1">{{ provider.name }}</li>
               }
             </ul>
           }
-          <p class="mt-1 text-xs text-slate-500">
+          <p class="mt-2 text-xs text-slate-600">
             Choose the services of a provider in its own form.
           </p>
         </section>
       }
 
-      <div class="flex gap-3 pt-2">
-        <button
-          type="submit"
-          class="rounded-md bg-slate-900 px-3 py-2 font-medium text-white disabled:opacity-60"
-          [disabled]="isSubmitting()"
-        >
+      <div class="flex flex-wrap gap-3 border-t border-slate-200 pt-5">
+        <button type="submit" appButton [loading]="isSubmitting()" [disabled]="isSubmitting()">
           {{ isSubmitting() ? 'Saving…' : 'Save' }}
         </button>
-        <a routerLink="/services" class="rounded-md border border-slate-300 px-3 py-2">Cancel</a>
+        <a appButton variant="secondary" routerLink="/services">Cancel</a>
       </div>
     </form>
   }

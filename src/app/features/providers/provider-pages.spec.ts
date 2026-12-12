@@ -13,9 +13,13 @@ import { NotificationService } from '../../core/notifications/notification.servi
 import { pageOf, testProvider, testService } from '../../shared/models/testing';
 import {
   buttonLabelled,
+  closeMenu,
   find,
   findInput,
   findSelect,
+  menuItem,
+  menuItems,
+  openMenu,
   routedElement,
   textOf,
   typeInto,
@@ -97,19 +101,24 @@ describe('ProviderListPage', () => {
     await open();
     await show();
     expect(find(element, 'a[href="/providers/new"]')).toBeTruthy();
-    expect(find(element, 'a[aria-label="Edit Marcus Reed"]').getAttribute('href')).toBe(
-      '/providers/3/edit',
-    );
-    expect(find(element, 'button[aria-label="Delete Marcus Reed"]')).toBeTruthy();
+    await openMenu(element, 'Actions for Marcus Reed', () => harness.fixture.whenStable());
+    expect(menuItems()).toEqual([
+      'Working hours of Marcus Reed',
+      'Edit Marcus Reed',
+      'Delete Marcus Reed',
+    ]);
+    expect(menuItem('Edit Marcus Reed').getAttribute('href')).toBe('/providers/3/edit');
 
+    await closeMenu(() => harness.fixture.whenStable());
     isAdmin.set(false);
     harness.detectChanges();
+    await harness.fixture.whenStable();
 
     expect(element.querySelector('a[href="/providers/new"]')).toBeNull();
-    expect(element.querySelector('button[aria-label^="Delete"]')).toBeNull();
-    expect(element.querySelector('a[aria-label^="Edit"]')).toBeNull();
+    await openMenu(element, 'Actions for Marcus Reed', () => harness.fixture.whenStable());
     // Reading the working hours is open to everyone.
-    expect(find(element, 'a[aria-label="Working hours of Marcus Reed"]').getAttribute('href')).toBe(
+    expect(menuItems()).toEqual(['Working hours of Marcus Reed']);
+    expect(menuItem('Working hours of Marcus Reed').getAttribute('href')).toBe(
       '/providers/3/schedule',
     );
   });
@@ -191,7 +200,8 @@ describe('ProviderListPage', () => {
 
   describe('deleting', () => {
     async function ask(): Promise<void> {
-      find(element, 'button[aria-label="Delete Marcus Reed"]').click();
+      await openMenu(element, 'Actions for Marcus Reed', () => harness.fixture.whenStable());
+      menuItem('Delete Marcus Reed').click();
       harness.detectChanges();
       await harness.fixture.whenStable();
     }
@@ -427,7 +437,7 @@ describe('ProviderFormPage', () => {
       .expectOne((r) => r.url === '/api/services')
       .flush(null, { status: 500, statusText: 'Server Error' });
     harness.detectChanges();
-    expect(textOf(element, 'main, div')).toContain('The form could not be loaded.');
+    expect(textOf(element, 'app-empty-state')).toContain('The form could not be loaded.');
 
     buttonLabelled(element, 'Try again').click();
     http.expectOne((r) => r.url === '/api/services').flush(pageOf([testService]));

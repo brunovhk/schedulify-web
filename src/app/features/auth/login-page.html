@@ -1,37 +1,26 @@
-<h1 class="text-2xl font-semibold text-slate-900">Sign in</h1>
+<h1 class="text-2xl font-semibold tracking-tight text-slate-900">Sign in</h1>
+<p class="mt-1 text-sm text-slate-600">Welcome back. Sign in to manage your appointments.</p>
 
-<form class="mt-6 space-y-4" novalidate [formGroup]="form" (ngSubmit)="submit()">
-  <div>
-    <label for="email" class="block text-sm font-medium text-slate-700">Email</label>
-    <input
-      id="email"
-      type="email"
-      autocomplete="username"
-      formControlName="email"
-      class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-      [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
-      aria-describedby="email-error"
-    />
-    <app-field-error errorId="email-error" [control]="form.controls.email" />
-  </div>
+<form class="mt-6 space-y-5" novalidate [formGroup]="form" (ngSubmit)="submit()">
+  <app-form-field label="Email" controlId="email" [control]="form.controls.email">
+    <input id="email" appControl type="email" autocomplete="username" formControlName="email" />
+  </app-form-field>
 
-  <div>
-    <label for="password" class="block text-sm font-medium text-slate-700">Password</label>
+  <app-form-field label="Password" controlId="password" [control]="form.controls.password">
     <input
       id="password"
+      appControl
       type="password"
       autocomplete="current-password"
       formControlName="password"
-      class="mt-1 w-full rounded-md border border-slate-300 px-3 py-2"
-      [attr.aria-invalid]="form.controls.password.touched && form.controls.password.invalid"
-      aria-describedby="password-error"
     />
-    <app-field-error errorId="password-error" [control]="form.controls.password" />
-  </div>
+  </app-form-field>
 
   <button
     type="submit"
-    class="w-full rounded-md bg-slate-900 px-3 py-2 font-medium text-white disabled:opacity-60"
+    appButton
+    class="w-full"
+    [loading]="isSubmitting()"
     [disabled]="isSubmitting()"
   >
     {{ isSubmitting() ? 'Signing in…' : 'Sign in' }}

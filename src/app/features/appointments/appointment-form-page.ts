@@ -1,8 +1,10 @@
+import { CurrencyPipe, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  computed,
   inject,
   signal,
   viewChild,
@@ -15,6 +17,7 @@ import {
   distinctUntilChanged,
   finalize,
   forkJoin,
+  map,
   of,
   skip,
   startWith,
@@ -27,15 +30,21 @@ import { ProviderService } from '../../core/api/provider.service';
 import { ServiceCatalogService } from '../../core/api/service-catalog.service';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { applyServerErrors, revalidate } from '../../shared/forms/server-errors';
-import { APP_TIME_ZONE, BOOKING_HORIZON_DAYS, dayFromToday } from '../../shared/formatters';
+import {
+  APP_TIME_ZONE,
+  BOOKING_HORIZON_DAYS,
+  CURRENCY_CODE,
+  dayFromToday,
+} from '../../shared/formatters';
 import { readErrorMessage, readValidationErrors } from '../../shared/models/api.model';
-import { Client } from '../../shared/models/client.model';
 import { positiveInteger } from '../../shared/models/list-query-params';
 import { EMPTY_QUERY } from '../../shared/models/pagination.model';
 import { Provider } from '../../shared/models/provider.model';
 import { Service } from '../../shared/models/service.model';
-import { FieldError } from '../../shared/ui/field-error';
-import { Skeleton } from '../../shared/ui/skeleton';
+import { Combobox, ComboboxOption, ComboboxSearch, searchIn } from '../../shared/ui/combobox';
+import { DayPicker } from '../../shared/ui/day-picker';
+import { FORM_SCREEN_UI } from '../../shared/ui/form-screen';
+import { BookingStep } from './booking-step';
 import { SlotPicker } from './slot-picker';
 
 interface AppointmentForm {
@@ -48,11 +57,23 @@ interface AppointmentForm {
 
 /** The API's largest page; plenty for the pick lists of this screen. */
 const PICK_LIST_SIZE = 100;
+/** How many clients the client field suggests at once. */
+const CLIENT_SUGGESTIONS = 20;
 const CONFLICT = 409;
 
 @Component({
   selector: 'app-appointment-form-page',
-  imports: [ReactiveFormsModule, RouterLink, FieldError, Skeleton, SlotPicker],
+  imports: [
+    CurrencyPipe,
+    DatePipe,
+    ReactiveFormsModule,
+    RouterLink,
+    BookingStep,
+    Combobox,
+    DayPicker,
+    FORM_SCREEN_UI,
+    SlotPicker,
+  ],
   templateUrl: './appointment-form-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -70,14 +91,17 @@ export class AppointmentFormPage {
   private readonly picker = viewChild(SlotPicker);
 
   protected readonly timeZone = APP_TIME_ZONE;
+  protected readonly currency = CURRENCY_CODE;
   protected readonly firstDay = dayFromToday();
   protected readonly lastDay = dayFromToday(BOOKING_HORIZON_DAYS);
   protected readonly status = signal<'loading' | 'ready' | 'error'>('loading');
   protected readonly isSubmitting = signal(false);
-  protected readonly clients = signal<readonly Client[]>([]);
   protected readonly services = signal<readonly Service[]>([]);
   protected readonly providers = signal<readonly Provider[]>([]);
   protected readonly providersLoaded = signal(false);
+  /** What the summary shows; the combobox reports the option behind each chosen id. */
+  protected readonly client = signal<ComboboxOption | null>(null);
+  protected readonly provider = signal<ComboboxOption | null>(null);
   protected readonly slot = signal<string | null>(null);
   protected readonly slotTried = signal(false);
   /** A refusal that belongs to no single field, such as a time that was taken meanwhile. */
@@ -90,6 +114,34 @@ export class AppointmentFormPage {
     notes: new FormControl('', { nonNullable: true, validators: Validators.maxLength(2000) }),
   });
 
+  /** The client from the `client_id` query parameter, so the field can show its name. */
+  protected readonly clientSeed = signal<readonly ComboboxOption[]>([]);
+  protected readonly providerOptions = computed(() =>
+    this.providers().map((provider): ComboboxOption => ({
+      id: provider.id,
+      label: provider.name,
+      detail: provider.specialty,
+    })),
+  );
+  protected readonly searchProviders: ComboboxSearch = searchIn(() => this.providerOptions());
+  /** Clients are searched on the server, so the field is never capped at one page. */
+  protected readonly searchClients: ComboboxSearch = (term) =>
+    this.clientService
+      .fetch({ ...EMPTY_QUERY, search: term.trim(), perPage: CLIENT_SUGGESTIONS })
+      .pipe(
+        map((page) =>
+          page.data.map((client): ComboboxOption => ({
+            id: client.id,
+            label: client.name,
+            detail: client.email,
+          })),
+        ),
+      );
+
+  protected readonly clientId = toSignal(
+    this.form.controls.client_id.valueChanges.pipe(startWith(null)),
+    { initialValue: null },
+  );
   protected readonly serviceId = toSignal(
     this.form.controls.service_id.valueChanges.pipe(startWith(null)),
     { initialValue: null },
@@ -101,6 +153,10 @@ export class AppointmentFormPage {
   protected readonly date = toSignal(this.form.controls.date.valueChanges.pipe(startWith('')), {
     initialValue: '',
   });
+
+  protected readonly selectedService = computed(
+    () => this.services().find((service) => service.id === this.serviceId()) ?? null,
+  );
 
   constructor() {
     // Only providers that offer the chosen service can be booked for it.
@@ -141,17 +197,19 @@ export class AppointmentFormPage {
     this.status.set('loading');
 
     forkJoin([
-      this.clientService.fetch({ ...EMPTY_QUERY, perPage: PICK_LIST_SIZE }),
       this.serviceCatalog.fetch({ ...EMPTY_QUERY, isActive: true, perPage: PICK_LIST_SIZE }),
+      this.preselectedClient === null
+        ? of(null)
+        : this.clientService.get(this.preselectedClient).pipe(catchError(() => of(null))),
     ])
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: ([clients, services]) => {
-          this.clients.set(clients.data);
+        next: ([services, client]) => {
           this.services.set(services.data);
 
-          if (clients.data.some((client) => client.id === this.preselectedClient)) {
-            this.form.controls.client_id.setValue(this.preselectedClient);
+          if (client !== null) {
+            this.clientSeed.set([{ id: client.id, label: client.name, detail: client.email }]);
+            this.form.controls.client_id.setValue(client.id);
           }
           this.status.set('ready');
         },

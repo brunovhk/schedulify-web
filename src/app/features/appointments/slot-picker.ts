@@ -14,12 +14,28 @@ import { AppointmentService } from '../../core/api/appointment.service';
 import { APP_TIME_ZONE } from '../../shared/formatters';
 import { readErrorMessage } from '../../shared/models/api.model';
 import { TimeSlot } from '../../shared/models/appointment.model';
-import { Skeleton } from '../../shared/ui/skeleton';
+import { AppButton } from '../../shared/ui/button';
+import { AppIcon } from '../../shared/ui/icon';
 
 interface SlotState {
   readonly status: 'idle' | 'loading' | 'ready' | 'error';
   readonly slots: readonly TimeSlot[];
   readonly message: string;
+}
+
+interface SlotGroup {
+  readonly label: 'Morning' | 'Afternoon' | 'Evening';
+  readonly slots: readonly TimeSlot[];
+}
+
+const NOON = 12;
+const EVENING = 17;
+
+function partOfDay(slot: TimeSlot): SlotGroup['label'] {
+  // Times are shown in UTC, so the part of the day is read in UTC too.
+  const hour = new Date(slot.starts_at).getUTCHours();
+
+  return hour < NOON ? 'Morning' : hour < EVENING ? 'Afternoon' : 'Evening';
 }
 
 const IDLE: SlotState = { status: 'idle', slots: [], message: '' };
@@ -31,7 +47,7 @@ const LOADING: SlotState = { status: 'loading', slots: [], message: '' };
  */
 @Component({
   selector: 'app-slot-picker',
-  imports: [DatePipe, Skeleton],
+  imports: [DatePipe, AppButton, AppIcon],
   templateUrl: './slot-picker.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -46,6 +62,16 @@ export class SlotPicker {
 
   protected readonly timeZone = APP_TIME_ZONE;
   protected readonly state = signal<SlotState>(IDLE);
+
+  /** The open times grouped by part of the day; empty groups are left out. */
+  protected readonly groups = computed((): readonly SlotGroup[] => {
+    const slots = this.state().slots;
+    const labels: readonly SlotGroup['label'][] = ['Morning', 'Afternoon', 'Evening'];
+
+    return labels
+      .map((label) => ({ label, slots: slots.filter((slot) => partOfDay(slot) === label) }))
+      .filter((group) => group.slots.length > 0);
+  });
 
   constructor() {
     const request = computed(() => ({
