@@ -17,7 +17,8 @@ import { NotificationService } from '../../core/notifications/notification.servi
 import { APP_TIME_ZONE, BOOKING_HORIZON_DAYS, dayFromToday } from '../../shared/formatters';
 import { readErrorMessage } from '../../shared/models/api.model';
 import { Appointment, canReschedule } from '../../shared/models/appointment.model';
-import { Skeleton } from '../../shared/ui/skeleton';
+import { DayPicker } from '../../shared/ui/day-picker';
+import { FORM_SCREEN_UI } from '../../shared/ui/form-screen';
 import { StatusBadge } from '../../shared/ui/status-badge';
 import { SlotPicker } from './slot-picker';
 
@@ -26,7 +27,15 @@ const UNPROCESSABLE = 422;
 
 @Component({
   selector: 'app-reschedule-page',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, Skeleton, SlotPicker, StatusBadge],
+  imports: [
+    DatePipe,
+    ReactiveFormsModule,
+    RouterLink,
+    DayPicker,
+    FORM_SCREEN_UI,
+    SlotPicker,
+    StatusBadge,
+  ],
   templateUrl: './reschedule-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

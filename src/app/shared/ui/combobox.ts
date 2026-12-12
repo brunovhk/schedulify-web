@@ -9,6 +9,7 @@ import {
   forwardRef,
   inject,
   input,
+  output,
   signal,
   untracked,
   viewChild,
@@ -188,6 +189,8 @@ export class Combobox implements ControlValueAccessor {
   readonly placeholder = input('Search…');
   readonly noResultsText = input('No matches');
   readonly avatars = input(false);
+  /** The option the value stands for, once known; `null` when the selection is cleared. */
+  readonly selection = output<ComboboxOption | null>();
   /** How long to wait after the last key press before searching. */
   readonly debounceMs = input(250);
 
@@ -243,6 +246,7 @@ export class Combobox implements ControlValueAccessor {
       const known = value === null ? undefined : this.known.get(value);
       if (known) {
         this.selected.set(known);
+        this.selection.emit(known);
       }
     });
 
@@ -278,12 +282,14 @@ export class Combobox implements ControlValueAccessor {
 
     if (id === null) {
       this.selected.set(null);
+      this.selection.emit(null);
       return;
     }
 
     const known = this.known.get(id);
     if (known) {
       this.selected.set(known);
+      this.selection.emit(known);
       return;
     }
 
@@ -295,6 +301,7 @@ export class Combobox implements ControlValueAccessor {
         if (option !== null && this.value() === id) {
           this.known.set(id, option);
           this.selected.set(option);
+          this.selection.emit(option);
         }
       });
   }
@@ -362,6 +369,7 @@ export class Combobox implements ControlValueAccessor {
     this.known.set(option.id, option);
     this.value.set(option.id);
     this.selected.set(option);
+    this.selection.emit(option);
     this.onChange(option.id);
     this.close();
   }
@@ -369,6 +377,7 @@ export class Combobox implements ControlValueAccessor {
   protected clear(): void {
     this.value.set(null);
     this.selected.set(null);
+    this.selection.emit(null);
     this.onChange(null);
     this.close();
     this.field().nativeElement.focus();

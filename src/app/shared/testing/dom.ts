@@ -194,3 +194,24 @@ export function menuTexts(): string[] {
     item.textContent.trim(),
   );
 }
+
+/** Clicks a day of the day picker, going to its month first when it is not on display. */
+export async function pickDay(
+  root: ParentNode,
+  day: string,
+  settle: () => Promise<void>,
+): Promise<void> {
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const button = root.querySelector<HTMLButtonElement>(`app-day-picker [data-day="${day}"]`);
+
+    if (button) {
+      button.click();
+      await settle();
+      return;
+    }
+    find(root, 'app-day-picker [aria-label="Next month"]').click();
+    await settle();
+  }
+
+  throw new Error(`The day ${day} is not in the day picker.`);
+}

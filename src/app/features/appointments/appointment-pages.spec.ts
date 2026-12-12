@@ -29,12 +29,14 @@ import {
   menuTexts,
   nextTask,
   openMenu,
+  pickDay,
   pickSuggestion,
   routedElement,
   searchCombobox,
   textOf,
   typeInto,
 } from '../../shared/testing/dom';
+import { dayFromToday } from '../../shared/formatters';
 import { AppointmentFormPage } from './appointment-form-page';
 import { AppointmentListPage } from './appointment-list-page';
 import { ReschedulePage } from './reschedule-page';
@@ -50,10 +52,13 @@ const confirmedAndStarted: Appointment = {
   ends_at: '2020-01-07T09:45:00+00:00',
 };
 
+/** A day the day picker accepts. */
+const bookableDay = dayFromToday(2);
+
 const availability: Availability = {
   provider_id: 3,
   service_id: 7,
-  date: '2030-01-07',
+  date: bookableDay,
   duration_minutes: 45,
   slots: [
     { starts_at: '2030-01-07T09:00:00+00:00', ends_at: '2030-01-07T09:45:00+00:00' },
@@ -310,9 +315,6 @@ describe('AppointmentFormPage', () => {
     const harness = await RouterTestingHarness.create(url);
     const element = routedElement(harness);
 
-    const clients = context.http.expectOne((r) => r.url === '/api/clients');
-    expect(clients.request.params.get('per_page')).toBe('100');
-    clients.flush(pageOf([testClient]));
     const services = context.http.expectOne((r) => r.url === '/api/services');
     expect(services.request.params.get('is_active')).toBe('1');
     services.flush(pageOf([testService]));
@@ -327,11 +329,42 @@ describe('AppointmentFormPage', () => {
     return { ...context, harness, element, settle };
   }
 
+  /** Searches the clients on the server and picks one. */
+  async function chooseClient(context: Awaited<ReturnType<typeof open>>) {
+    const { http, element, settle } = context;
+
+    findInput(element, '#client_id').dispatchEvent(new Event('focus'));
+    findInput(element, '#client_id').value = 'jane';
+    findInput(element, '#client_id').dispatchEvent(new Event('input'));
+    // The search starts after the combobox's debounce.
+    let search = http.match((r) => r.url === '/api/clients');
+    for (let attempt = 0; attempt < 30 && search.length === 0; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      search = http.match((r) => r.url === '/api/clients');
+    }
+    expect(search).toHaveLength(1);
+    expect(search[0]?.request.params.get('search')).toBe('jane');
+    search[0]?.flush(pageOf([testClient]));
+    await settle();
+    pickSuggestion('Jane Doe');
+    await settle();
+  }
+
+  /** Chooses a provider from the list offered for the service. */
+  async function chooseProvider(context: Awaited<ReturnType<typeof open>>) {
+    findInput(context.element, '#provider_id').dispatchEvent(new Event('focus'));
+    await context.settle();
+    await nextTask();
+    await context.settle();
+    pickSuggestion('Marcus Reed');
+    await context.settle();
+  }
+
   /** Chooses a service, loads its providers, then a provider and a day, and returns the slots request. */
   async function fillUpToSlots(context: Awaited<ReturnType<typeof open>>) {
     const { http, element, settle } = context;
 
-    choose(element, '#client_id', 'Jane Doe');
+    await chooseClient(context);
     choose(element, '#service_id', 'Physiotherapy Session');
     const providers = http.expectOne((r) => r.url === '/api/providers');
     expect(providers.request.params.get('service_id')).toBe('7');
@@ -339,13 +372,12 @@ describe('AppointmentFormPage', () => {
     providers.flush(pageOf([testProvider]));
     await settle();
 
-    choose(element, '#provider_id', 'Marcus Reed');
-    typeInto(element, '#date', '2030-01-07');
-    await settle();
+    await chooseProvider(context);
+    await pickDay(element, bookableDay, settle);
 
     const slots = http.expectOne((r) => r.url === '/api/providers/3/availability');
     expect(slots.request.params.get('service_id')).toBe('7');
-    expect(slots.request.params.get('date')).toBe('2030-01-07');
+    expect(slots.request.params.get('date')).toBe(bookableDay);
     slots.flush({ data: availability });
     await settle();
   }
@@ -353,9 +385,7 @@ describe('AppointmentFormPage', () => {
   it('waits for a service before offering providers or times', async () => {
     const { element, http } = await open();
 
-    expect(findSelect(element, '#provider_id').options[0]?.textContent.trim()).toBe(
-      'Choose a service first',
-    );
+    expect(findInput(element, '#provider_id').placeholder).toBe('Choose a service first');
     expect(textOf(element, 'app-slot-picker')).toContain(
       'Choose a service, a provider and a day to see open times.',
     );
@@ -368,7 +398,7 @@ describe('AppointmentFormPage', () => {
 
     await fillUpToSlots(context);
     expect(
-      Array.from(element.querySelectorAll('[aria-pressed]')).map((b) =>
+      Array.from(element.querySelectorAll('app-slot-picker [aria-pressed]')).map((b) =>
         b.textContent.replaceAll('\u202f', ' ').trim(),
       ),
     ).toEqual(['9:00 AM', '9:15 AM']);
@@ -420,7 +450,7 @@ describe('AppointmentFormPage', () => {
     choose(element, '#service_id', 'Choose a service');
     await settle();
 
-    expect(findSelect(element, '#provider_id').value).not.toContain('3');
+    expect(findInput(element, '#provider_id').value).toBe('');
     expect(textOf(element, 'app-slot-picker')).toContain('Choose a service');
     http.expectNone((r) => r.url.endsWith('/availability'));
   });
@@ -431,21 +461,25 @@ describe('AppointmentFormPage', () => {
     choose(element, '#service_id', 'Physiotherapy Session');
     http.expectOne((r) => r.url === '/api/providers').flush(pageOf([]));
     await settle();
+    findInput(element, '#provider_id').dispatchEvent(new Event('focus'));
+    await nextTask();
+    await settle();
 
-    expect(textOf(element, 'form')).toContain('No active provider offers this service.');
+    expect(document.querySelector('[role="listbox"]')?.textContent).toContain(
+      'No active provider offers this service.',
+    );
   });
 
   it('shows why times cannot be listed, and can try again', async () => {
     const context = await open();
     const { http, element, settle } = context;
 
-    choose(element, '#client_id', 'Jane Doe');
+    await chooseClient(context);
     choose(element, '#service_id', 'Physiotherapy Session');
     http.expectOne((r) => r.url === '/api/providers').flush(pageOf([testProvider]));
     await settle();
-    choose(element, '#provider_id', 'Marcus Reed');
-    typeInto(element, '#date', '2030-01-07');
-    await settle();
+    await chooseProvider(context);
+    await pickDay(element, bookableDay, settle);
 
     http
       .expectOne((r) => r.url === '/api/providers/3/availability')
@@ -491,7 +525,7 @@ describe('AppointmentFormPage', () => {
       .expectOne((r) => r.url === '/api/providers/3/availability')
       .flush({ data: { ...availability, slots: availability.slots.slice(1) } });
     await settle();
-    expect(Array.from(element.querySelectorAll('[aria-pressed]'))).toHaveLength(1);
+    expect(Array.from(element.querySelectorAll('app-slot-picker [aria-pressed]'))).toHaveLength(1);
     expect(buttonLabelled(element, 'Book appointment').disabled).toBe(false);
   });
 
@@ -518,9 +552,12 @@ describe('AppointmentFormPage', () => {
   });
 
   it('preselects the client from the link on their page', async () => {
-    const { element } = await open('/appointments/new?client_id=5');
+    const { element, http, settle } = await open('/appointments/new?client_id=5');
 
-    expect(findSelect(element, '#client_id').selectedOptions[0]?.textContent).toContain('Jane Doe');
+    http.expectOne('/api/clients/5').flush({ data: testClient });
+    await settle();
+
+    expect(findInput(element, '#client_id').value).toBe('Jane Doe');
   });
 
   it('offers a retry when the form cannot be loaded', async () => {
@@ -528,13 +565,11 @@ describe('AppointmentFormPage', () => {
     const harness = await RouterTestingHarness.create('/appointments/new');
     const element = routedElement(harness);
 
-    http.expectOne((r) => r.url === '/api/clients').flush(null, { status: 500, statusText: 'x' });
-    expect(http.expectOne((r) => r.url === '/api/services').cancelled).toBe(true);
+    http.expectOne((r) => r.url === '/api/services').flush(null, { status: 500, statusText: 'x' });
     harness.detectChanges();
-    expect(textOf(element, 'div')).toContain('The form could not be loaded.');
+    expect(textOf(element, 'app-empty-state')).toContain('The form could not be loaded.');
 
     buttonLabelled(element, 'Try again').click();
-    http.expectOne((r) => r.url === '/api/clients').flush(pageOf([testClient]));
     http.expectOne((r) => r.url === '/api/services').flush(pageOf([testService]));
     harness.detectChanges();
     expect(find(element, 'form')).toBeTruthy();
@@ -560,8 +595,7 @@ describe('ReschedulePage', () => {
   }
 
   async function chooseDay(context: Awaited<ReturnType<typeof open>>) {
-    typeInto(context.element, '#date', '2030-01-07');
-    await context.settle();
+    await pickDay(context.element, bookableDay, context.settle);
 
     const slots = context.http.expectOne((r) => r.url === '/api/providers/3/availability');
     expect(slots.request.params.get('service_id')).toBe('7');
