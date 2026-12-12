@@ -20,8 +20,10 @@ import {
   lucideLogOut,
   lucideMenu,
   lucidePlus,
+  lucideRefreshCw,
   lucideSearch,
   lucideTriangleAlert,
+  lucideUserPlus,
   lucideUsers,
   lucideX,
 } from '@ng-icons/lucide';
@@ -50,8 +52,10 @@ const ICONS = {
   logOut: lucideLogOut,
   menu: lucideMenu,
   plus: lucidePlus,
+  refreshCw: lucideRefreshCw,
   search: lucideSearch,
   triangleAlert: lucideTriangleAlert,
+  userPlus: lucideUserPlus,
   users: lucideUsers,
   x: lucideX,
 } as const;
