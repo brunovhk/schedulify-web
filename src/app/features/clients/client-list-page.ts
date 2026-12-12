@@ -5,13 +5,11 @@ import { ClientService } from '../../core/api/client.service';
 import { ManagedList } from '../../core/api/managed-list';
 import { AuthService } from '../../core/auth/auth.service';
 import { Client } from '../../shared/models/client.model';
-import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
-import { Pagination } from '../../shared/ui/pagination';
-import { Skeleton } from '../../shared/ui/skeleton';
+import { LIST_SCREEN_UI } from '../../shared/ui/list-screen';
 
 @Component({
   selector: 'app-client-list-page',
-  imports: [ReactiveFormsModule, RouterLink, ConfirmDialog, Pagination, Skeleton],
+  imports: [ReactiveFormsModule, RouterLink, LIST_SCREEN_UI],
   templateUrl: './client-list-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

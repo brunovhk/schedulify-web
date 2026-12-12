@@ -4,14 +4,12 @@ import { ManagedList } from '../../core/api/managed-list';
 import { ProviderService } from '../../core/api/provider.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { Provider } from '../../shared/models/provider.model';
-import { ConfirmDialog } from '../../shared/ui/confirm-dialog';
-import { Pagination } from '../../shared/ui/pagination';
-import { Skeleton } from '../../shared/ui/skeleton';
+import { LIST_SCREEN_UI } from '../../shared/ui/list-screen';
 import { ReactiveFormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-provider-list-page',
-  imports: [ReactiveFormsModule, RouterLink, ConfirmDialog, Pagination, Skeleton],
+  imports: [ReactiveFormsModule, RouterLink, LIST_SCREEN_UI],
   templateUrl: './provider-list-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

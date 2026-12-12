@@ -5,10 +5,12 @@ import {
   DestroyRef,
   ElementRef,
   computed,
+  effect,
   forwardRef,
   inject,
   input,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
@@ -181,6 +183,8 @@ export class Combobox implements ControlValueAccessor {
   readonly search = input.required<ComboboxSearch>();
   /** Needed only when values can be set before their option was ever listed. */
   readonly lookup = input<ComboboxLookup | null>(null);
+  /** Options that are already in memory; they label a value even if they arrive after it. */
+  readonly options = input<readonly ComboboxOption[]>([]);
   readonly placeholder = input('Search…');
   readonly noResultsText = input('No matches');
   readonly avatars = input(false);
@@ -228,6 +232,20 @@ export class Combobox implements ControlValueAccessor {
   });
 
   constructor() {
+    effect(() => {
+      const options = this.options();
+      const value = untracked(this.value);
+
+      for (const option of options) {
+        this.known.set(option.id, option);
+      }
+
+      const known = value === null ? undefined : this.known.get(value);
+      if (known) {
+        this.selected.set(known);
+      }
+    });
+
     // The query is `null` while the list is closed; opening it asks for the default suggestions.
     toObservable(computed(() => (this.isOpen() ? (this.term() ?? '') : null)))
       .pipe(
@@ -313,6 +331,8 @@ export class Combobox implements ControlValueAccessor {
     }
 
     this.width.set(this.originElement().offsetWidth);
+    // Nothing is known yet; say so instead of flashing "No matches" before the search starts.
+    this.status.set('loading');
     this.isOpen.set(true);
   }
 
@@ -323,6 +343,7 @@ export class Combobox implements ControlValueAccessor {
 
   protected onInput(text: string): void {
     this.open();
+    this.status.set('loading');
     this.term.set(text);
   }
 

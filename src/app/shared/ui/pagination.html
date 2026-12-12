@@ -1,5 +1,8 @@
-<nav aria-label="Pagination" class="flex items-center justify-between gap-4 text-sm text-slate-600">
-  <p>
+<nav
+  aria-label="Pagination"
+  class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-4 py-3 text-sm text-slate-600"
+>
+  <p class="tabular-nums">
     @if (meta().total === 0) {
       No results
     } @else {
@@ -10,20 +13,26 @@
   <div class="flex items-center gap-2">
     <button
       type="button"
-      class="rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-700 disabled:opacity-50"
+      appButton
+      variant="secondary"
+      size="sm"
       [disabled]="meta().current_page <= 1"
       (click)="pageChange.emit(meta().current_page - 1)"
     >
+      <app-icon name="chevronLeft" size="1rem" />
       Previous
     </button>
-    <span>Page {{ meta().current_page }} of {{ meta().last_page }}</span>
+    <span class="tabular-nums">Page {{ meta().current_page }} of {{ meta().last_page }}</span>
     <button
       type="button"
-      class="rounded-md border border-slate-300 px-3 py-1.5 font-medium text-slate-700 disabled:opacity-50"
+      appButton
+      variant="secondary"
+      size="sm"
       [disabled]="meta().current_page >= meta().last_page"
       (click)="pageChange.emit(meta().current_page + 1)"
     >
       Next
+      <app-icon name="chevronRight" size="1rem" />
     </button>
   </div>
 </nav>

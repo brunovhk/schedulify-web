@@ -13,10 +13,17 @@ import { NotificationService } from '../../core/notifications/notification.servi
 import { pageOf, testProvider, testService } from '../../shared/models/testing';
 import {
   buttonLabelled,
+  closeMenu,
   find,
   findInput,
-  findSelect,
+  menuItem,
+  menuItems,
+  nextTask,
+  openMenu,
+  pickSuggestion,
   routedElement,
+  searchCombobox,
+  suggestions,
   textOf,
   typeInto,
 } from '../../shared/testing/dom';
@@ -107,28 +114,31 @@ describe('ServiceListPage', () => {
     await open();
     await show();
     expect(find(element, 'a[href="/services/new"]')).toBeTruthy();
-    expect(find(element, 'a[aria-label="Edit Deep Tissue"]').getAttribute('href')).toBe(
-      '/services/9/edit',
-    );
+    await openMenu(element, 'Actions for Deep Tissue', () => harness.fixture.whenStable());
+    expect(menuItems()).toEqual(['Edit Deep Tissue', 'Delete Deep Tissue']);
+    expect(menuItem('Edit Deep Tissue').getAttribute('href')).toBe('/services/9/edit');
 
+    await closeMenu(() => harness.fixture.whenStable());
     isAdmin.set(false);
     harness.detectChanges();
+    await harness.fixture.whenStable();
 
     expect(element.querySelector('a[href="/services/new"]')).toBeNull();
-    expect(element.querySelector('button[aria-label^="Delete"]')).toBeNull();
+    expect(element.querySelector('button[aria-haspopup="menu"]')).toBeNull();
   });
 
   it('filters by provider using the loaded options', async () => {
     await open('/services?page=2');
     await show([testService], { current_page: 2, last_page: 2 });
-    expect(
-      Array.from(element.querySelectorAll('#provider option')).map((o) => o.textContent.trim()),
-    ).toEqual(['All', 'Marcus Reed']);
+    const settle = async (): Promise<void> => {
+      await nextTask();
+      await harness.fixture.whenStable();
+    };
+    await searchCombobox(element, '#provider', '', settle);
+    expect(suggestions()).toEqual(['Marcus Reed']);
 
-    const select = findSelect(element, '#provider');
-    select.value = '3';
-    select.dispatchEvent(new Event('change'));
-    await harness.fixture.whenStable();
+    pickSuggestion('Marcus Reed');
+    await settle();
 
     const { params } = listRequest().request;
     expect([params.get('page'), params.get('provider_id')]).toEqual(['1', '3']);
@@ -141,7 +151,11 @@ describe('ServiceListPage', () => {
     http.expectOne((r) => r.url === '/api/providers').flush(null, { status: 500, statusText: 'x' });
     await show();
 
-    expect(element.querySelectorAll('#provider option')).toHaveLength(1);
+    await searchCombobox(element, '#provider', '', async () => {
+      await nextTask();
+      await harness.fixture.whenStable();
+    });
+    expect(suggestions()).toEqual([]);
     expect(textOf(element, 'tbody')).toContain('Deep Tissue');
   });
 
@@ -160,7 +174,8 @@ describe('ServiceListPage', () => {
     await open();
     await show();
 
-    find(element, 'button[aria-label="Delete Deep Tissue"]').click();
+    await openMenu(element, 'Actions for Deep Tissue', () => harness.fixture.whenStable());
+    menuItem('Delete Deep Tissue').click();
     harness.detectChanges();
     await harness.fixture.whenStable();
     expect(textOf(element, '#confirm-dialog-message')).toContain(
@@ -180,7 +195,8 @@ describe('ServiceListPage', () => {
       'This service has appointments and cannot be deleted. Deactivate it instead.',
     ]);
 
-    find(element, 'button[aria-label="Delete Deep Tissue"]').click();
+    await openMenu(element, 'Actions for Deep Tissue', () => harness.fixture.whenStable());
+    menuItem('Delete Deep Tissue').click();
     harness.detectChanges();
     await harness.fixture.whenStable();
     buttonLabelled(find(element, '[role="alertdialog"]'), 'Delete').click();

@@ -1,12 +1,19 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-/** Placeholder bars shown while data loads; screen readers skip them. */
+/** Placeholder rows shown while data loads; screen readers skip them. */
 @Component({
   selector: 'app-skeleton',
   template: `
-    <div aria-hidden="true" class="space-y-3">
+    <div aria-hidden="true" class="space-y-4 rounded-card border border-slate-200 bg-white p-5">
       @for (line of lines(); track line) {
-        <div class="h-10 animate-pulse rounded-md bg-slate-200"></div>
+        <div class="flex items-center gap-4" data-skeleton-row>
+          <div class="size-9 shrink-0 animate-pulse rounded-full bg-slate-200"></div>
+          <div class="flex-1 space-y-2">
+            <div class="h-3 w-2/5 animate-pulse rounded bg-slate-200"></div>
+            <div class="h-3 w-3/5 animate-pulse rounded bg-slate-100"></div>
+          </div>
+          <div class="hidden h-6 w-20 animate-pulse rounded-full bg-slate-200 sm:block"></div>
+        </div>
       }
     </div>
   `,

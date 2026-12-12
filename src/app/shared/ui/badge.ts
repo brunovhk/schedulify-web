@@ -18,7 +18,9 @@ const TONES: Readonly<Record<BadgeTone, string>> = {
       class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset"
       [class]="classes()"
     >
-      <span class="size-1.5 rounded-full bg-current" aria-hidden="true"></span>
+      @if (dot()) {
+        <span class="size-1.5 rounded-full bg-current" aria-hidden="true"></span>
+      }
       <ng-content />
     </span>
   `,
@@ -26,6 +28,8 @@ const TONES: Readonly<Record<BadgeTone, string>> = {
 })
 export class Badge {
   readonly tone = input<BadgeTone>('neutral');
+  /** The small coloured dot before the text; chips that are not a status can leave it out. */
+  readonly dot = input(true);
 
   protected readonly classes = computed(() => TONES[this.tone()]);
 }

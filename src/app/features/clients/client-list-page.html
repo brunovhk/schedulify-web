@@ -1,71 +1,90 @@
-<div class="flex flex-wrap items-center justify-between gap-4">
-  <h1 class="text-2xl font-semibold text-slate-900">Clients</h1>
-  <a
-    routerLink="/clients/new"
-    class="rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white"
-  >
+<app-page-header heading="Clients" description="People who book appointments.">
+  <a appButton routerLink="/clients/new">
+    <app-icon name="plus" size="1rem" />
     New client
   </a>
+</app-page-header>
+
+<div appCard class="mb-5 p-4">
+  <app-form-field class="w-full sm:w-72" label="Search" controlId="search">
+    <div class="relative">
+      <app-icon
+        name="search"
+        size="1rem"
+        class="pointer-events-none absolute top-3 left-3 text-slate-500"
+      />
+      <input
+        id="search"
+        appControl
+        type="search"
+        placeholder="Name, email or phone"
+        class="pl-9"
+        [formControl]="screen.search"
+      />
+    </div>
+  </app-form-field>
 </div>
 
-<div class="mt-6">
-  <label for="search" class="block text-sm font-medium text-slate-700">Search</label>
-  <input
-    id="search"
-    type="search"
-    placeholder="Name, email or phone"
-    class="mt-1 w-64 rounded-md border border-slate-300 px-3 py-2 text-sm"
-    [formControl]="screen.search"
-  />
-</div>
-
-<section class="mt-6" aria-live="polite" [attr.aria-busy]="screen.store.isLoading()">
+<section aria-live="polite" [attr.aria-busy]="screen.store.isLoading()">
   @switch (screen.store.status()) {
     @case ('error') {
-      <div class="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-        <p>The clients could not be loaded.</p>
-        <button type="button" class="mt-2 font-medium underline" (click)="screen.reload()">
-          Try again
-        </button>
+      <div appCard>
+        <app-empty-state icon="circleAlert" heading="The clients could not be loaded.">
+          <button type="button" appButton variant="secondary" (click)="screen.reload()">
+            Try again
+          </button>
+        </app-empty-state>
       </div>
     }
     @case ('loaded') {
       @if (screen.store.items().length === 0) {
-        <p class="rounded-md border border-dashed border-slate-300 p-8 text-center text-slate-600">
-          {{ screen.hasFilters ? 'No clients match your search.' : 'There are no clients yet.' }}
-        </p>
+        <div appCard>
+          <app-empty-state
+            [heading]="
+              screen.hasFilters ? 'No clients match your search.' : 'There are no clients yet.'
+            "
+            [description]="screen.hasFilters ? 'Try a different name, email or phone.' : null"
+          />
+        </div>
       } @else {
-        <div class="overflow-x-auto rounded-md border border-slate-200 bg-white">
-          <table class="w-full text-left text-sm">
+        <div appCard class="overflow-hidden">
+          <table appTable>
             <caption class="sr-only">
               Clients
             </caption>
-            <thead class="border-b border-slate-200 text-slate-600">
+            <thead appTableHead>
               <tr>
-                <th scope="col" class="px-4 py-3 font-medium">Name</th>
-                <th scope="col" class="px-4 py-3 font-medium">Phone</th>
-                <th scope="col" class="px-4 py-3 font-medium">Actions</th>
+                <th appHeadCell scope="col">Name</th>
+                <th appHeadCell scope="col">Phone</th>
+                <th appHeadCell scope="col"><span class="sr-only">Actions</span></th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody appTableBody>
               @for (client of screen.store.items(); track client.id) {
-                <tr>
-                  <td class="px-4 py-3">
-                    <p class="font-medium text-slate-900">{{ client.name }}</p>
-                    <p class="text-slate-600">{{ client.email }}</p>
+                <tr appRow>
+                  <td appCell="">
+                    <div class="flex items-center gap-3">
+                      <app-avatar [name]="client.name" />
+                      <div class="min-w-0">
+                        <p class="truncate font-medium text-slate-900">{{ client.name }}</p>
+                        <p class="truncate text-slate-600">{{ client.email }}</p>
+                      </div>
+                    </div>
                   </td>
-                  <td class="px-4 py-3 text-slate-700">{{ client.phone ?? '—' }}</td>
-                  <td class="px-4 py-3">
-                    <div class="flex gap-3">
+                  <td appCell="Phone" class="text-slate-700 tabular-nums">
+                    {{ client.phone ?? '—' }}
+                  </td>
+                  <td appActionsCell>
+                    <app-menu [label]="'Actions for ' + client.name">
                       <a
-                        class="font-medium text-slate-900 underline"
+                        appMenuItem
                         [routerLink]="['/clients', client.id]"
                         [attr.aria-label]="'View ' + client.name"
                       >
                         View
                       </a>
                       <a
-                        class="font-medium text-slate-900 underline"
+                        appMenuItem
                         [routerLink]="['/clients', client.id, 'edit']"
                         [attr.aria-label]="'Edit ' + client.name"
                       >
@@ -73,26 +92,25 @@
                       </a>
                       @if (auth.isAdmin()) {
                         <button
+                          appMenuItem
                           type="button"
-                          class="font-medium text-red-700 underline"
+                          tone="danger"
                           [attr.aria-label]="'Delete ' + client.name"
                           (click)="screen.askDelete(client)"
                         >
                           Delete
                         </button>
                       }
-                    </div>
+                    </app-menu>
                   </td>
                 </tr>
               }
             </tbody>
           </table>
-        </div>
-        @if (screen.store.meta(); as meta) {
-          <div class="mt-4">
+          @if (screen.store.meta(); as meta) {
             <app-pagination [meta]="meta" (pageChange)="screen.show({ page: $event })" />
-          </div>
-        }
+          }
+        </div>
       }
     }
     @default {

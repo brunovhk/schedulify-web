@@ -1,32 +1,35 @@
-<div class="flex flex-wrap items-center justify-between gap-4">
-  <h1 class="text-2xl font-semibold text-slate-900">Providers</h1>
+<app-page-header heading="Providers" description="The people who take appointments.">
   @if (auth.isAdmin()) {
-    <a
-      routerLink="/providers/new"
-      class="rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white"
-    >
+    <a appButton routerLink="/providers/new">
+      <app-icon name="plus" size="1rem" />
       New provider
     </a>
   }
-</div>
+</app-page-header>
 
-<div class="mt-6 flex flex-wrap gap-4">
-  <div>
-    <label for="search" class="block text-sm font-medium text-slate-700">Search</label>
-    <input
-      id="search"
-      type="search"
-      placeholder="Name, email or specialty"
-      class="mt-1 w-64 rounded-md border border-slate-300 px-3 py-2 text-sm"
-      [formControl]="screen.search"
-    />
-  </div>
-  <div>
-    <label for="status" class="block text-sm font-medium text-slate-700">Status</label>
+<div appCard class="mb-5 flex flex-wrap items-end gap-4 p-4">
+  <app-form-field class="w-full sm:w-72" label="Search" controlId="search">
+    <div class="relative">
+      <app-icon
+        name="search"
+        size="1rem"
+        class="pointer-events-none absolute top-3 left-3 text-slate-500"
+      />
+      <input
+        id="search"
+        appControl
+        type="search"
+        placeholder="Name, email or specialty"
+        class="pl-9"
+        [formControl]="screen.search"
+      />
+    </div>
+  </app-form-field>
+  <app-form-field class="w-full sm:w-44" label="Status" controlId="status">
     <select
       #status
       id="status"
-      class="mt-1 rounded-md border border-slate-300 px-3 py-2 text-sm"
+      appControl
       [value]="statusValue()"
       (change)="onStatusChange(status.value)"
     >
@@ -34,107 +37,113 @@
       <option value="true">Active</option>
       <option value="false">Inactive</option>
     </select>
-  </div>
+  </app-form-field>
 </div>
 
-<section class="mt-6" aria-live="polite" [attr.aria-busy]="screen.store.isLoading()">
+<section aria-live="polite" [attr.aria-busy]="screen.store.isLoading()">
   @switch (screen.store.status()) {
     @case ('error') {
-      <div class="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-        <p>The providers could not be loaded.</p>
-        <button type="button" class="mt-2 font-medium underline" (click)="screen.reload()">
-          Try again
-        </button>
+      <div appCard>
+        <app-empty-state icon="circleAlert" heading="The providers could not be loaded.">
+          <button type="button" appButton variant="secondary" (click)="screen.reload()">
+            Try again
+          </button>
+        </app-empty-state>
       </div>
     }
     @case ('loaded') {
       @if (screen.store.items().length === 0) {
-        <p class="rounded-md border border-dashed border-slate-300 p-8 text-center text-slate-600">
-          {{
-            screen.hasFilters ? 'No providers match your filters.' : 'There are no providers yet.'
-          }}
-        </p>
+        <div appCard>
+          <app-empty-state
+            [heading]="
+              screen.hasFilters ? 'No providers match your filters.' : 'There are no providers yet.'
+            "
+            [description]="
+              screen.hasFilters ? 'Try a different search or clear the filters.' : null
+            "
+          />
+        </div>
       } @else {
-        <div class="overflow-x-auto rounded-md border border-slate-200 bg-white">
-          <table class="w-full text-left text-sm">
+        <div appCard class="overflow-hidden">
+          <table appTable>
             <caption class="sr-only">
               Providers
             </caption>
-            <thead class="border-b border-slate-200 text-slate-600">
+            <thead appTableHead>
               <tr>
-                <th scope="col" class="px-4 py-3 font-medium">Name</th>
-                <th scope="col" class="px-4 py-3 font-medium">Specialty</th>
-                <th scope="col" class="px-4 py-3 font-medium">Services</th>
-                <th scope="col" class="px-4 py-3 font-medium">Status</th>
-                <th scope="col" class="px-4 py-3 font-medium">Actions</th>
+                <th appHeadCell scope="col">Name</th>
+                <th appHeadCell scope="col">Specialty</th>
+                <th appHeadCell scope="col">Services</th>
+                <th appHeadCell scope="col">Status</th>
+                <th appHeadCell scope="col"><span class="sr-only">Actions</span></th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100">
+            <tbody appTableBody>
               @for (provider of screen.store.items(); track provider.id) {
-                <tr>
-                  <td class="px-4 py-3">
-                    <p class="font-medium text-slate-900">{{ provider.name }}</p>
-                    <p class="text-slate-600">{{ provider.email }}</p>
+                <tr appRow>
+                  <td appCell="">
+                    <div class="flex items-center gap-3">
+                      <app-avatar [name]="provider.name" />
+                      <div class="min-w-0">
+                        <p class="truncate font-medium text-slate-900">{{ provider.name }}</p>
+                        <p class="truncate text-slate-600">{{ provider.email }}</p>
+                      </div>
+                    </div>
                   </td>
-                  <td class="px-4 py-3 text-slate-700">{{ provider.specialty ?? '—' }}</td>
-                  <td class="px-4 py-3">
-                    @for (service of provider.services ?? []; track service.id) {
-                      <span class="mr-1 inline-block rounded bg-slate-100 px-2 py-0.5 text-xs">
-                        {{ service.name }}
-                      </span>
-                    } @empty {
-                      <span class="text-slate-500">—</span>
-                    }
+                  <td appCell="Specialty" class="text-slate-700">
+                    {{ provider.specialty ?? '—' }}
                   </td>
-                  <td class="px-4 py-3">
-                    <span
-                      class="rounded px-2 py-0.5 text-xs font-medium"
-                      [class.bg-green-100]="provider.is_active"
-                      [class.text-green-800]="provider.is_active"
-                      [class.bg-slate-200]="!provider.is_active"
-                      [class.text-slate-700]="!provider.is_active"
-                    >
+                  <td appCell="Services">
+                    <div class="flex flex-wrap justify-end gap-1 lg:justify-start">
+                      @for (service of provider.services ?? []; track service.id) {
+                        <app-badge [dot]="false">{{ service.name }}</app-badge>
+                      } @empty {
+                        <span class="text-slate-500">—</span>
+                      }
+                    </div>
+                  </td>
+                  <td appCell="Status">
+                    <app-badge [tone]="provider.is_active ? 'success' : 'neutral'">
                       {{ provider.is_active ? 'Active' : 'Inactive' }}
-                    </span>
+                    </app-badge>
                   </td>
-                  <td class="px-4 py-3">
-                    <div class="flex gap-3">
+                  <td appActionsCell>
+                    <app-menu [label]="'Actions for ' + provider.name">
                       <a
-                        class="font-medium text-slate-900 underline"
+                        appMenuItem
                         [routerLink]="['/providers', provider.id, 'schedule']"
                         [attr.aria-label]="'Working hours of ' + provider.name"
                       >
-                        Hours
+                        Working hours
                       </a>
                       @if (auth.isAdmin()) {
                         <a
-                          class="font-medium text-slate-900 underline"
+                          appMenuItem
                           [routerLink]="['/providers', provider.id, 'edit']"
                           [attr.aria-label]="'Edit ' + provider.name"
                         >
                           Edit
                         </a>
                         <button
+                          appMenuItem
                           type="button"
-                          class="font-medium text-red-700 underline"
+                          tone="danger"
                           [attr.aria-label]="'Delete ' + provider.name"
                           (click)="screen.askDelete(provider)"
                         >
                           Delete
                         </button>
                       }
-                    </div>
+                    </app-menu>
                   </td>
                 </tr>
               }
             </tbody>
           </table>
-        </div>
-        @if (screen.store.meta(); as meta) {
-          <div class="mt-4">
+          @if (screen.store.meta(); as meta) {
             <app-pagination [meta]="meta" (pageChange)="screen.show({ page: $event })" />
-          </div>
-        }
+          }
+        </div>
       }
     }
     @default {

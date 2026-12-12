@@ -9,8 +9,12 @@ import { NotificationService } from '../../core/notifications/notification.servi
 import { pageOf, testAppointment, testClient } from '../../shared/models/testing';
 import {
   buttonLabelled,
+  closeMenu,
   find,
   findInput,
+  menuItem,
+  menuItems,
+  openMenu,
   routedElement,
   textOf,
   typeInto,
@@ -59,16 +63,17 @@ describe('ClientListPage', () => {
     expect(textOf(element, 'tbody tr')).toContain('Jane Doe');
     expect(textOf(element, 'tbody tr')).toContain('jane.doe@example.com');
     expect(textOf(element, 'tbody tr')).toContain('+1 (555) 010-0100');
-    expect(find(element, 'a[aria-label="View Jane Doe"]').getAttribute('href')).toBe('/clients/5');
-    expect(find(element, 'a[aria-label="Edit Jane Doe"]').getAttribute('href')).toBe(
-      '/clients/5/edit',
-    );
-    expect(find(element, 'button[aria-label="Delete Jane Doe"]')).toBeTruthy();
+    await openMenu(element, 'Actions for Jane Doe', () => harness.fixture.whenStable());
+    expect(menuItems()).toEqual(['View Jane Doe', 'Edit Jane Doe', 'Delete Jane Doe']);
+    expect(menuItem('View Jane Doe').getAttribute('href')).toBe('/clients/5');
+    expect(menuItem('Edit Jane Doe').getAttribute('href')).toBe('/clients/5/edit');
 
+    await closeMenu(() => harness.fixture.whenStable());
     isAdmin.set(false);
     harness.detectChanges();
-    expect(element.querySelector('button[aria-label^="Delete"]')).toBeNull();
-    expect(find(element, 'a[aria-label="Edit Jane Doe"]')).toBeTruthy();
+    await harness.fixture.whenStable();
+    await openMenu(element, 'Actions for Jane Doe', () => harness.fixture.whenStable());
+    expect(menuItems()).toEqual(['View Jane Doe', 'Edit Jane Doe']);
     http.verify();
   });
 
@@ -109,7 +114,8 @@ describe('ClientListPage', () => {
 
     http.expectOne((r) => r.url === '/api/clients').flush(pageOf([testClient]));
     harness.detectChanges();
-    find(element, 'button[aria-label="Delete Jane Doe"]').click();
+    await openMenu(element, 'Actions for Jane Doe', () => harness.fixture.whenStable());
+    menuItem('Delete Jane Doe').click();
     harness.detectChanges();
     await harness.fixture.whenStable();
 

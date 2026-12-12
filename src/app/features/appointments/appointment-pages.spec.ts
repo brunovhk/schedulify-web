@@ -21,10 +21,17 @@ import {
 import {
   buttonLabelled,
   choose,
+  closeMenu,
   find,
   findInput,
   findSelect,
+  menuItem,
+  menuTexts,
+  nextTask,
+  openMenu,
+  pickSuggestion,
   routedElement,
+  searchCombobox,
   textOf,
   typeInto,
 } from '../../shared/testing/dom';
@@ -84,7 +91,6 @@ describe('AppointmentListPage', () => {
     const element = routedElement(harness);
 
     context.http.expectOne((r) => r.url === '/api/providers').flush(pageOf([testProvider]));
-    context.http.expectOne((r) => r.url === '/api/clients').flush(pageOf([testClient]));
 
     const list = (): TestRequest => context.http.expectOne((r) => r.url === '/api/appointments');
     const show = async (
@@ -97,7 +103,18 @@ describe('AppointmentListPage', () => {
       await harness.fixture.whenStable();
     };
 
-    return { ...context, harness, element, list, show };
+    const settle = async (): Promise<void> => {
+      await nextTask();
+      await harness.fixture.whenStable();
+    };
+    const action = async (label: string, index = 0): Promise<void> => {
+      await openMenu(element, "Actions for Jane Doe's appointment", settle, index);
+      menuItem(label).click();
+      harness.detectChanges();
+      await harness.fixture.whenStable();
+    };
+
+    return { ...context, harness, element, list, show, settle, action };
   }
 
   it('shows each appointment with its time in UTC and status', async () => {
@@ -119,36 +136,35 @@ describe('AppointmentListPage', () => {
   });
 
   it('offers the actions that fit the status', async () => {
-    const { element, show } = await open();
+    const { element, show, settle } = await open();
 
     await show([testAppointment, confirmedAndStarted]);
 
-    const [scheduled, confirmed] = Array.from(element.querySelectorAll('tbody tr')).map((row) =>
-      Array.from(row.querySelectorAll('button, a:not([href^="/clients"])')).map((item) =>
-        item.textContent.trim(),
-      ),
-    );
-    expect(scheduled).toEqual(['Confirm', 'Cancel', 'Reschedule']);
-    expect(confirmed).toEqual(['Complete', 'No-show', 'Cancel', 'Reschedule']);
+    await openMenu(element, "Actions for Jane Doe's appointment", settle, 0);
+    expect(menuTexts()).toEqual(['Confirm', 'Cancel', 'Reschedule']);
+    await closeMenu(settle);
+
+    await openMenu(element, "Actions for Jane Doe's appointment", settle, 1);
+    expect(menuTexts()).toEqual(['Complete', 'No-show', 'Cancel', 'Reschedule']);
   });
 
   it('hides the no-show action from staff', async () => {
-    const { element, show, harness } = await open();
+    const { element, show, harness, settle } = await open();
 
     await show([confirmedAndStarted]);
     isAdmin.set(false);
     harness.detectChanges();
 
-    const actions = textOf(element, 'tbody');
-    expect(actions).toContain('Complete');
-    expect(actions).not.toContain('No-show');
+    await openMenu(element, "Actions for Jane Doe's appointment", settle);
+    expect(menuTexts()).toContain('Complete');
+    expect(menuTexts()).not.toContain('No-show');
   });
 
   it('changes the status and reloads', async () => {
-    const { http, element, show, list, harness } = await open();
+    const { http, show, list, harness, action } = await open();
 
     await show([testAppointment]);
-    find(element, 'button[aria-label="Confirm Jane Doe\'s appointment"]').click();
+    await action("Confirm Jane Doe's appointment");
 
     const request = http.expectOne('/api/appointments/12/status');
     expect(request.request.method).toBe('PATCH');
@@ -161,12 +177,10 @@ describe('AppointmentListPage', () => {
   });
 
   it('asks before cancelling', async () => {
-    const { http, element, show, list, harness } = await open();
+    const { http, element, show, list, harness, action } = await open();
 
     await show([testAppointment]);
-    find(element, 'button[aria-label="Cancel Jane Doe\'s appointment"]').click();
-    harness.detectChanges();
-    await harness.fixture.whenStable();
+    await action("Cancel Jane Doe's appointment");
 
     const dialog = find(element, '[role="alertdialog"]');
     expect(dialog.textContent).toContain('will be cancelled');
@@ -175,9 +189,7 @@ describe('AppointmentListPage', () => {
     expect(element.querySelector('[role="alertdialog"]')).toBeNull();
     http.expectNone('/api/appointments/12/status');
 
-    find(element, 'button[aria-label="Cancel Jane Doe\'s appointment"]').click();
-    harness.detectChanges();
-    await harness.fixture.whenStable();
+    await action("Cancel Jane Doe's appointment");
     buttonLabelled(find(element, '[role="alertdialog"]'), 'Cancel appointment').click();
 
     const request = http.expectOne('/api/appointments/12/status');
@@ -187,10 +199,10 @@ describe('AppointmentListPage', () => {
   });
 
   it('reports a refused change and refreshes what is on screen', async () => {
-    const { http, element, show, list, harness } = await open();
+    const { http, show, list, harness, action } = await open();
 
     await show([testAppointment]);
-    find(element, 'button[aria-label="Confirm Jane Doe\'s appointment"]').click();
+    await action("Confirm Jane Doe's appointment");
     http.expectOne('/api/appointments/12/status').flush(
       {
         message: 'An appointment cannot move from "cancelled" to "confirmed".',
@@ -205,10 +217,11 @@ describe('AppointmentListPage', () => {
   });
 
   it('filters through the URL and starts again from the first page', async () => {
-    const { element, show, list, harness } = await open('/appointments?page=2');
+    const { element, show, list, harness, settle } = await open('/appointments?page=2');
 
     await show([testAppointment], { current_page: 2, last_page: 2 });
-    choose(element, '#provider', 'Marcus Reed');
+    await searchCombobox(element, '#provider', 'marcus', settle);
+    pickSuggestion('Marcus Reed');
     await harness.fixture.whenStable();
     let request = list();
     expect([request.request.params.get('page'), request.request.params.get('provider_id')]).toEqual(
@@ -237,7 +250,7 @@ describe('AppointmentListPage', () => {
   });
 
   it('starts from the filters in the URL, with the matching options selected', async () => {
-    const { element, list, show } = await open(
+    const { element, list, show, http, harness } = await open(
       '/appointments?provider_id=3&client_id=5&status=confirmed&date=2030-01-07',
     );
 
@@ -251,11 +264,12 @@ describe('AppointmentListPage', () => {
       date: '2030-01-07',
     });
     await show([], {}, request);
+    // The client's name comes from the API, as the client may not be on the first page of results.
+    http.expectOne('/api/clients/5').flush({ data: testClient });
+    await harness.fixture.whenStable();
 
-    expect(findSelect(element, '#provider').selectedOptions[0]?.textContent.trim()).toBe(
-      'Marcus Reed',
-    );
-    expect(findSelect(element, '#client').selectedOptions[0]?.textContent.trim()).toBe('Jane Doe');
+    expect(findInput(element, '#provider').value).toBe('Marcus Reed');
+    expect(findInput(element, '#client').value).toBe('Jane Doe');
     expect(findSelect(element, '#status').value).toBe('confirmed');
     expect(findInput(element, '#date').value).toBe('2030-01-07');
   });
@@ -282,9 +296,6 @@ describe('AppointmentListPage', () => {
 
     context.http
       .expectOne((r) => r.url === '/api/providers')
-      .flush(null, { status: 500, statusText: 'x' });
-    context.http
-      .expectOne((r) => r.url === '/api/clients')
       .flush(null, { status: 500, statusText: 'x' });
     context.http.expectOne((r) => r.url === '/api/appointments').flush(pageOf([testAppointment]));
     harness.detectChanges();
