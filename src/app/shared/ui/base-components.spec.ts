@@ -304,6 +304,55 @@ describe('Menu', () => {
     expect(document.activeElement).toBe(trigger);
   });
 
+  it('opens from the keyboard with the arrow keys on the button', async () => {
+    const fixture = TestBed.createComponent(MenuHost);
+    await fixture.whenStable();
+    const trigger = find(fixture.nativeElement as HTMLElement, 'button');
+
+    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await fixture.whenStable();
+    expect(document.querySelector('[role=menu]')).toBeNull();
+
+    const arrow = new KeyboardEvent('keydown', {
+      key: 'ArrowDown',
+      bubbles: true,
+      cancelable: true,
+    });
+    trigger.dispatchEvent(arrow);
+    await fixture.whenStable();
+
+    expect(arrow.defaultPrevented).toBe(true);
+    expect(document.querySelector('[role=menu]')).not.toBeNull();
+  });
+
+  it('closes when the page is clicked elsewhere, but not when the button is', async () => {
+    const { trigger, settle } = await open();
+
+    trigger.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await settle();
+    expect(document.querySelector('[role=menu]')).toBeNull();
+
+    trigger.click();
+    await settle();
+    expect(document.querySelector('[role=menu]')).not.toBeNull();
+
+    document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await settle();
+    expect(document.querySelector('[role=menu]')).toBeNull();
+  });
+
+  it('closes on Tab without taking the focus back, so the tab order goes on', async () => {
+    const { trigger, settle } = await open();
+
+    find(document.body, '[role=menu]').dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }),
+    );
+    await settle();
+
+    expect(document.querySelector('[role=menu]')).toBeNull();
+    expect(document.activeElement).not.toBe(trigger);
+  });
+
   it('runs the chosen action and closes', async () => {
     const { host, settle } = await open();
 
