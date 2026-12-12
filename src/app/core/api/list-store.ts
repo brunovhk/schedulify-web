@@ -46,6 +46,28 @@ export class ListStore<T, Q = ListQuery> {
     });
   }
 
+  /**
+   * Changes one row on screen before the server has confirmed it. The returned function puts the
+   * row back as it was, for when the change is refused; it does nothing if the rows were replaced
+   * by a newer load in the meantime.
+   */
+  update(match: (item: T) => boolean, change: (item: T) => T): () => void {
+    const before = this.itemsState();
+    const index = before.findIndex(match);
+    const original = before[index];
+
+    if (original === undefined) {
+      return () => undefined;
+    }
+
+    const changed = change(original);
+    this.itemsState.set(before.map((item, position) => (position === index ? changed : item)));
+
+    return () => {
+      this.itemsState.update((items) => items.map((item) => (item === changed ? original : item)));
+    };
+  }
+
   cancel(): void {
     this.request?.unsubscribe();
     this.request = null;

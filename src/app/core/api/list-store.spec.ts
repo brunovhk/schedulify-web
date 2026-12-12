@@ -64,3 +64,55 @@ describe('ListStore refresh', () => {
     expect(store.isRefreshing()).toBe(false);
   });
 });
+
+describe('ListStore update', () => {
+  function loaded() {
+    const answer = new Subject<Paginated<{ id: number; name: string }>>();
+    const store = new ListStore<{ id: number; name: string }, number>(() => answer);
+
+    store.load(1);
+    answer.next(
+      pageOf([
+        { id: 1, name: 'a' },
+        { id: 2, name: 'b' },
+      ]),
+    );
+
+    return { store, answer };
+  }
+
+  it('changes one row at once and can put it back', () => {
+    const { store } = loaded();
+
+    const undo = store.update(
+      (item) => item.id === 2,
+      (item) => ({ ...item, name: 'changed' }),
+    );
+    expect(store.items().map((item) => item.name)).toEqual(['a', 'changed']);
+
+    undo();
+    expect(store.items().map((item) => item.name)).toEqual(['a', 'b']);
+  });
+
+  it('does nothing when the row is not there, and does not undo over newer rows', () => {
+    const { store, answer } = loaded();
+
+    expect(
+      store.update(
+        (item) => item.id === 9,
+        (item) => item,
+      ),
+    ).toBeInstanceOf(Function);
+    expect(store.items()).toHaveLength(2);
+
+    const undo = store.update(
+      (item) => item.id === 1,
+      (item) => ({ ...item, name: 'changed' }),
+    );
+    store.load(1);
+    answer.next(pageOf([{ id: 1, name: 'fresh' }]));
+    undo();
+
+    expect(store.items().map((item) => item.name)).toEqual(['fresh']);
+  });
+});
