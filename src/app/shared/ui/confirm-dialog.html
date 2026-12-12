@@ -1,6 +1,6 @@
 @if (open()) {
   <div
-    class="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/50 p-4"
+    class="fixed inset-0 z-40 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]"
     (click)="cancelled.emit()"
     (keydown)="onKeydown($event)"
     tabindex="-1"
@@ -10,21 +10,32 @@
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
       aria-describedby="confirm-dialog-message"
-      class="w-full max-w-md rounded-lg bg-white p-6 shadow-lg"
+      class="w-full max-w-md rounded-card bg-white p-6 shadow-xl"
       (click)="$event.stopPropagation()"
       (keydown)="$event.stopPropagation(); onKeydown($event)"
       tabindex="-1"
     >
-      <h2 id="confirm-dialog-title" class="text-lg font-semibold text-slate-900">
-        {{ heading() }}
-      </h2>
-      <p id="confirm-dialog-message" class="mt-2 text-sm text-slate-600">{{ message() }}</p>
+      <div class="flex items-start gap-4">
+        <span
+          class="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-700"
+          aria-hidden="true"
+        >
+          <app-icon name="triangleAlert" size="1.25rem" />
+        </span>
+        <div class="min-w-0">
+          <h2 id="confirm-dialog-title" class="text-lg font-semibold text-slate-900">
+            {{ heading() }}
+          </h2>
+          <p id="confirm-dialog-message" class="mt-1 text-sm text-slate-600">{{ message() }}</p>
+        </div>
+      </div>
 
-      <div class="mt-6 flex justify-end gap-3">
+      <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end sm:gap-3">
         <button
           #cancelButton
           type="button"
-          class="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700"
+          appButton
+          variant="secondary"
           (click)="cancelled.emit()"
         >
           {{ cancelLabel() }}
@@ -32,7 +43,9 @@
         <button
           #confirmButton
           type="button"
-          class="rounded-md bg-red-700 px-3 py-2 text-sm font-medium text-white disabled:opacity-60"
+          appButton
+          variant="danger"
+          [loading]="busy()"
           [disabled]="busy()"
           (click)="confirmed.emit()"
         >
