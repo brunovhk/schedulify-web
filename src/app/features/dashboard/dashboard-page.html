@@ -1,2 +1,94 @@
-<h1 class="text-2xl font-semibold text-slate-900">Dashboard</h1>
-<p class="mt-2 text-slate-600">Key scheduling metrics will appear here.</p>
+<app-page-header
+  heading="Dashboard"
+  [description]="
+    (todayDate | date: 'EEEE, MMM d, y' : timeZone) + ' · times are shown in ' + timeZone + '.'
+  "
+>
+  <a appButton variant="secondary" routerLink="/clients/new">
+    <app-icon name="userPlus" size="1rem" />
+    New client
+  </a>
+  <a appButton routerLink="/appointments/new">
+    <app-icon name="plus" size="1rem" />
+    Book appointment
+  </a>
+</app-page-header>
+
+<section
+  aria-label="Key numbers"
+  class="mb-6 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-5"
+>
+  <app-stat-card
+    label="Today"
+    icon="calendarCheck"
+    link="/appointments"
+    linkLabel="Open today's appointments"
+    [queryParams]="{ date: today }"
+    [status]="store.today().status"
+    [value]="store.todayActive() ?? ''"
+    [hint]="todayHint()"
+    (retry)="store.load('today')"
+  />
+  <app-stat-card
+    label="Awaiting confirmation"
+    icon="clock"
+    hint="Scheduled, any date"
+    link="/appointments"
+    linkLabel="Open scheduled appointments"
+    [queryParams]="{ status: 'scheduled' }"
+    [status]="store.awaiting().status"
+    [value]="store.awaiting().value ?? ''"
+    (retry)="store.load('awaiting')"
+  />
+  <app-stat-card
+    label="Active providers"
+    icon="users"
+    hint="Can be booked"
+    link="/providers"
+    linkLabel="Open active providers"
+    [queryParams]="{ is_active: 'true' }"
+    [status]="store.providers().status"
+    [value]="store.providers().value ?? ''"
+    (retry)="store.load('providers')"
+  />
+  <app-stat-card
+    label="Active services"
+    icon="clipboardList"
+    hint="In the catalogue"
+    link="/services"
+    linkLabel="Open active services"
+    [queryParams]="{ is_active: 'true' }"
+    [status]="store.serviceCount().status"
+    [value]="store.serviceCount().value ?? ''"
+    (retry)="store.load('services')"
+  />
+  <app-stat-card
+    label="Clients"
+    icon="contactRound"
+    hint="Registered"
+    link="/clients"
+    linkLabel="Open clients"
+    [status]="store.clients().status"
+    [value]="store.clients().value ?? ''"
+    (retry)="store.load('clients')"
+  />
+</section>
+
+<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-2">
+  <app-schedule-panel
+    heading="Today"
+    emptyHeading="No appointments today"
+    viewAllLabel="View today's appointments"
+    [card]="store.today()"
+    [day]="today"
+    (retry)="store.load('today')"
+  />
+  <app-schedule-panel
+    heading="Tomorrow"
+    emptyHeading="Nothing booked for tomorrow"
+    viewAllLabel="View tomorrow's appointments"
+    [card]="store.tomorrow()"
+    [day]="tomorrow"
+    (retry)="store.load('tomorrow')"
+  />
+</div>
