@@ -43,3 +43,6 @@ Thumbs.db
 /e2e/.results
 /playwright-report
 /test-results
+
+# Test coverage
+/coverage

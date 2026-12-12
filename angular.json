@@ -59,7 +59,9 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
-          "options": { "proxyConfig": "proxy.conf.json" },
+          "options": {
+            "proxyConfig": "proxy.conf.json"
+          },
           "configurations": {
             "production": {
               "buildTarget": "schedulify-web:build:production"
@@ -71,7 +73,16 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "coverageExclude": [
+              "src/app/shared/testing/**",
+              "src/app/shared/models/testing.ts",
+              "src/app/core/auth/testing.ts",
+              "src/**/*.spec.ts"
+            ],
+            "coverageReporters": ["text", "json-summary", "lcovonly"]
+          }
         },
         "lint": {
           "builder": "@angular-eslint/builder:lint",
