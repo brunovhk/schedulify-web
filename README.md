@@ -1,6 +1,30 @@
 # Schedulify Web
 
-Angular single-page application for the Schedulify service scheduling API.
+[![CI](https://github.com/brunovhk/schedulify-web/actions/workflows/ci.yml/badge.svg)](https://github.com/brunovhk/schedulify-web/actions/workflows/ci.yml)
+[![E2E](https://github.com/brunovhk/schedulify-web/actions/workflows/e2e.yml/badge.svg)](https://github.com/brunovhk/schedulify-web/actions/workflows/e2e.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+Angular single-page application for [Schedulify](https://github.com/brunovhk/schedulify-api), a
+service scheduling API: providers, services, clients, working hours and appointments, with a
+dashboard of the day ahead. A small Node backend for frontend keeps the API token out of the
+browser.
+
+![Dashboard on desktop](docs/screenshots/stage-6/after/dashboard-desktop.png)
+
+| Booking                                                                     | Appointments on a phone                                                 |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| ![Booking form](docs/screenshots/stage-5/after/appointment-new-desktop.png) | ![Appointments](docs/screenshots/stage-5/after/appointments-mobile.png) |
+
+Built with Angular 22 (standalone components, signals, zoneless change detection, `OnPush`
+everywhere), strict TypeScript without `any`, typed reactive forms and Tailwind CSS 4.
+
+## Contents
+
+[Architecture](#architecture) · [Security model](#security-model) · [Features](#features) ·
+[Getting started](#getting-started) · [Configuration](#configuration) · [Production](#production) ·
+[Scripts](#scripts) · [Testing](#testing) · [Design system](#design-system) ·
+[Dashboard data](#dashboard-data) · [Accessibility and performance](#accessibility-and-performance) ·
+[Structure](#structure) · [License](#license)
 
 ## Architecture
 
@@ -58,21 +82,46 @@ address rather than per email address and client.
   from. Every block loads on its own, so one failing request leaves the rest working and can be
   retried alone.
 
-## Requirements
-
-- Node.js 24.15 or newer
-- A running instance of `schedulify-api` (default: `http://localhost:8000`)
-
 ## Getting started
 
+### Requirements
+
+- Node.js 24.15 or newer (`.nvmrc` pins the major version; `engines` enforces the minimum)
+- A running instance of [`schedulify-api`](https://github.com/brunovhk/schedulify-api), which
+  needs Docker (it runs with MySQL and Redis)
+- For the end-to-end tests only: Chromium, installed by Playwright
+
+### 1. Start the API
+
 ```bash
+git clone https://github.com/brunovhk/schedulify-api.git
+cd schedulify-api
+cp .env.example .env
+docker compose up -d --build
+docker compose exec app composer install
+docker compose exec app php artisan key:generate
+docker compose exec app php artisan migrate --seed
+```
+
+The API listens on `http://localhost:8000` and the seed creates the demo data: 5 providers,
+30 clients and about 550 appointments. See the API's README for details.
+
+### 2. Start the application
+
+```bash
+git clone https://github.com/brunovhk/schedulify-web.git
+cd schedulify-web
 npm ci
 npm start
 ```
 
-This starts the BFF on port 4000 and the application on `http://localhost:4200`.
+This starts the BFF on port 4000 and the application on `http://localhost:4200`. Sign in with a
+demo account:
 
-To sign in with the API's demo data, use `admin@schedulify.test` and `password`.
+| Role          | Email                   | Password   | Can                                                           |
+| ------------- | ----------------------- | ---------- | ------------------------------------------------------------- |
+| Administrator | `admin@schedulify.test` | `password` | Everything, including managing providers                      |
+| Staff         | `staff@schedulify.test` | `password` | Browse everything, book and update appointments, edit clients |
 
 ## Configuration
 
@@ -96,17 +145,81 @@ Serve it over HTTPS, for example behind a reverse proxy that terminates TLS.
 
 ## Scripts
 
-| Command               | Description                                     |
-| --------------------- | ----------------------------------------------- |
-| `npm start`           | Start the BFF and the development server        |
-| `npm run build`       | Create a production build                       |
-| `npm test`            | Run application unit tests (Vitest)             |
-| `npm run test:server` | Run BFF tests (`node:test`)                     |
-| `npm run lint`        | Lint TypeScript and templates                   |
-| `npm run typecheck`   | Type-check application, tests, templates, BFF   |
-| `npm run format`      | Format files with Prettier                      |
-| `npm run test:e2e`    | Run the Playwright end-to-end suite (see below) |
-| `npm run check`       | Run every quality gate required before a commit |
+| Command                 | Description                                                    |
+| ----------------------- | -------------------------------------------------------------- |
+| `npm start`             | Start the BFF and the development server                       |
+| `npm run build`         | Create a production build                                      |
+| `npm run serve:prod`    | Serve the build and proxy the API from the BFF                 |
+| `npm test`              | Run the application unit tests (Vitest, watch mode)            |
+| `npm run test:coverage` | Run the unit tests once and write a coverage report            |
+| `npm run test:server`   | Run the BFF tests (`node:test`)                                |
+| `npm run test:e2e`      | Run the Playwright end-to-end suite (see [Testing](#testing))  |
+| `npm run lint`          | Lint TypeScript and templates, with no warnings allowed        |
+| `npm run typecheck`     | Type-check the application, tests, templates, BFF and e2e      |
+| `npm run format`        | Format files with Prettier (`format:check` only verifies)      |
+| `npm run check`         | Every gate: lint, formatting, types, unit and BFF tests, build |
+
+`npm run check` is what must pass before a commit; the end-to-end suite is separate because it
+needs the API.
+
+## Testing
+
+### Unit tests
+
+`npm test` runs the application's specs with Vitest in jsdom. They cover the services and the
+`withCredentials`/error interceptors, the guards, every feature page and the shared UI
+components, including keyboard behaviour. `npm run test:coverage` runs them once and writes
+`coverage/` (an `lcov` report plus a summary; the V8 provider `@vitest/coverage-v8` is a dev
+dependency pinned to the Vitest version); its last result was **96.7 % of statements,
+92.1 % of branches, 90.9 % of functions and 97.8 % of lines** over 292 tests. No threshold fails
+the build: the report is there to show what is untested, not to chase a number.
+
+### BFF tests
+
+`npm run test:server` starts the BFF against a fake API and checks sign-in (the token only in the
+cookie, never in the body), forwarding of requests, the `Origin` check on every write method,
+non-canonical paths, oversized bodies, an unreachable API, sign-out and static files, including
+that nothing outside the static folder can be read.
+
+### End-to-end tests
+
+The suite in `e2e/` drives the real application and API in three viewports (desktop 1280,
+tablet 768, mobile 390): 47 scenarios, 141 runs. It signs in once per role and reuses that session, except in the sign-in specs, and covers:
+
+- **Authentication and security**: sign-in and sign-out, a wrong password, the session cookie
+  (`HttpOnly`, `SameSite=Strict`, nothing readable by the page), an expired session returning to
+  the page it left, the BFF refusing writes from another origin, and what staff may not do.
+- **Booking**: registering a client, booking through the client search, calendar and grouped
+  times, a time taken while the form is open, starting from a client's page, rescheduling and
+  cancelling.
+- **Lists, working hours, dashboard and status changes**, and an axe pass (WCAG 2.1 A and AA) over
+  every screen and the open menu, combobox, dialog and drawer.
+
+Each test prepares its own data through the API, so tests do not depend on each other or on their
+order.
+
+```bash
+npx playwright install chromium   # once
+npm run test:e2e
+```
+
+`npm start` is launched automatically unless the application is already running. The API
+repository is expected at `../schedulify-api` (set `API_DIR` to use another folder). Records are
+only created with the `E2E` name prefix, and the global teardown removes them through the API
+container's `php artisan tinker`; without Docker it only prints a warning. The API allows five
+sign-ins a minute per email address, so avoid starting the suite again straight after another run.
+
+### Continuous integration
+
+GitHub Actions runs on every pull request:
+
+- **CI** (`.github/workflows/ci.yml`, also on pushes to `main`): lint, formatting, type-check, unit
+  tests with coverage, BFF tests, the production build and `npm audit` for production
+  dependencies. It uses read-only permissions and cancels outdated runs.
+- **E2E** (`.github/workflows/e2e.yml`, also run by hand): starts the released API (`v1.1.0`) with
+  MySQL and Redis in Docker, seeds it and runs the Playwright suite. It needs no secrets because
+  the API is public, and keeps the report and traces when a run fails.
+- **Dependabot** proposes weekly updates for npm packages and for the actions themselves.
 
 ## Design system
 
@@ -154,29 +267,22 @@ registered clients.
   combobox, dialog and navigation drawer, in three viewports.
 - A performance audit found no duplicate requests; every component uses `OnPush` (enforced by
   lint) and every loop has a `track` expression. Screens load only their own lazy chunk; the
-  initial bundle is about 358 kB (93 kB transferred).
-
-## End-to-end tests
-
-The suite in `e2e/` drives the real application and API in three viewports (desktop 1280,
-tablet 768, mobile 390). It is not part of `npm run check` because it needs the API running with
-its demo data.
-
-```bash
-npx playwright install chromium   # once
-npm run test:e2e
-```
-
-`npm start` is launched automatically unless the application is already running. Specs only
-create records named with the `E2E` prefix, and the global teardown removes them through the API
-container's `php artisan tinker`. The API repository is expected at `../schedulify-api`; set
-`API_DIR` to use another folder. Without Docker the teardown only prints a warning.
+  initial bundle is about 359 kB (93 kB transferred).
 
 ## Structure
 
-- `server/` – Backend for Frontend
-- `src/app/core/` – authentication, interceptors, guards, notifications and API data services
-- `src/app/shared/` – models, form helpers and the design system's UI components (`shared/ui/`)
-- `e2e/` – Playwright specs, run against the real API
-- `src/app/features/` – lazy-loaded domain features
-- `src/app/layouts/` – application layouts
+```
+server/                  Backend for Frontend (Node built-ins only) and its tests
+src/app/core/            authentication, interceptors, guards, notifications, API data services
+src/app/shared/          models, form helpers and the design system's UI (shared/ui/)
+src/app/features/        lazy-loaded features: auth, dashboard, providers, services,
+                         clients, appointments
+src/app/layouts/         application shell and authentication layouts
+e2e/                     Playwright specs, fixtures and the global setup and teardown
+docs/screenshots/        screenshots of every screen in three viewports
+.github/                 CI and E2E workflows, Dependabot
+```
+
+## License
+
+Released under the [MIT License](LICENSE).
