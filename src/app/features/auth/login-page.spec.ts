@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { testUser } from '../../core/auth/testing';
+import { DEMO_ACCOUNTS } from './demo-accounts';
 import { LoginPage } from './login-page';
 
 describe('LoginPage', () => {
@@ -97,5 +98,39 @@ describe('LoginPage', () => {
     http.expectOne('/api/auth/login').flush({ data: testUser });
 
     expect(navigate).toHaveBeenCalledWith('/dashboard');
+  });
+
+  it('fills the form from a demo account, ready to sign in', async () => {
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const admin = DEMO_ACCOUNTS[0];
+
+    element.querySelector<HTMLButtonElement>('app-demo-access button')?.click();
+    await fixture.whenStable();
+
+    expect(element.querySelector<HTMLInputElement>('#email')?.value).toBe(admin?.email);
+    expect(element.querySelector<HTMLInputElement>('#password')?.value).toBe(admin?.password);
+
+    await submit();
+    http.expectOne('/api/auth/login').flush({ data: testUser });
+    expect(navigate).toHaveBeenCalledWith('/dashboard');
+  });
+
+  it('clears the errors of an earlier attempt when a demo account is picked', async () => {
+    type('#email', testUser.email);
+    type('#password', 'wrong');
+    await submit();
+    http
+      .expectOne('/api/auth/login')
+      .flush(
+        { errors: { email: ['The provided credentials are incorrect.'] } },
+        { status: 422, statusText: 'Unprocessable Content' },
+      );
+    await fixture.whenStable();
+    expect(text('#email-error')).not.toBe('');
+
+    element.querySelector<HTMLButtonElement>('app-demo-access button')?.click();
+    await fixture.whenStable();
+
+    expect(text('#email-error')).toBe('');
   });
 });
