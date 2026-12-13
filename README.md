@@ -126,6 +126,10 @@ demo account:
 | Administrator | `admin@schedulify.test` | `password` | Everything, including managing providers                      |
 | Staff         | `staff@schedulify.test` | `password` | Browse everything, book and update appointments, edit clients |
 
+The sign-in page lists these accounts, with a button that fills in the form, so a visitor can
+try the application without reading this file. Set `demoAccess` to `false` in
+`src/environments/environment.ts` for a deployment that should not show them.
+
 ## Configuration
 
 | Variable     | Default                       | Description                                    |
