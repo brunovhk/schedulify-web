@@ -9,11 +9,15 @@ service scheduling API: providers, services, clients, working hours and appointm
 dashboard of the day ahead. A small Node backend for frontend keeps the API token out of the
 browser.
 
-![Dashboard on desktop](docs/screenshots/dashboard-desktop.png)
+<p align="center">
+  <img src="docs/screenshots/dashboard-desktop.png" alt="Dashboard on desktop" width="900">
+</p>
 
-| Booking                                                       | Appointments on a phone                                   |
-| ------------------------------------------------------------- | --------------------------------------------------------- |
-| ![Booking form](docs/screenshots/appointment-new-desktop.png) | ![Appointments](docs/screenshots/appointments-mobile.png) |
+<p align="center">
+  <img src="docs/screenshots/providers-desktop.png" alt="Providers list on desktop" height="360">
+  &nbsp;
+  <img src="docs/screenshots/client-form-mobile.png" alt="Client form on a phone" height="360">
+</p>
 
 Built with Angular 22 (standalone components, signals, zoneless change detection, `OnPush`
 everywhere), strict TypeScript without `any`, typed reactive forms and Tailwind CSS 4.
