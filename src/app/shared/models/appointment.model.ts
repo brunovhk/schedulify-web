@@ -42,11 +42,6 @@ export function canReschedule(status: AppointmentStatus): boolean {
   return status === 'scheduled' || status === 'confirmed';
 }
 
-/** Outcomes are recorded once the appointment has started. */
-export function isOutcome(status: AppointmentStatus): boolean {
-  return status === 'completed' || status === 'no_show';
-}
-
 export type AppointmentAction = 'confirm' | 'complete' | 'no_show' | 'cancel' | 'reschedule';
 
 /**

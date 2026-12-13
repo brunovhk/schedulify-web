@@ -28,7 +28,7 @@ export interface DaySchedule {
 export type CardKey = 'today' | 'tomorrow' | 'awaiting' | 'providers' | 'services' | 'clients';
 
 /** The largest page the API serves; a busy day beyond it is shown as "and N more". */
-export const DAY_PAGE_SIZE = 100;
+const DAY_PAGE_SIZE = 100;
 
 const LOADING = { status: 'loading', value: null } as const;
 
