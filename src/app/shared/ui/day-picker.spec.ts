@@ -32,6 +32,31 @@ class Host {
   readonly control = new FormControl('', { nonNullable: true });
 }
 
+@Component({
+  selector: 'app-day-picker-alone',
+  imports: [DayPicker],
+  template: '<app-day-picker [min]="min" [max]="max" />',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class Alone {
+  readonly min = dayFromToday();
+  readonly max = dayFromToday(BOOKING_HORIZON_DAYS);
+}
+
+describe('DayPicker without a form', () => {
+  it('can be used on its own: choosing a day marks it', async () => {
+    const fixture = TestBed.createComponent(Alone);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    const day = addDays(fixture.componentInstance.min, 1);
+
+    find(element, `button[data-day="${day}"]`).click();
+    await fixture.whenStable();
+
+    expect(find(element, `button[data-day="${day}"]`).getAttribute('aria-pressed')).toBe('true');
+  });
+});
+
 describe('DayPicker', () => {
   let fixture: ComponentFixture<Host>;
   let element: HTMLElement;

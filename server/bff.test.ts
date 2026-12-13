@@ -205,6 +205,49 @@ describe('BFF', () => {
       });
     }
 
+    for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
+      it(`blocks ${method} from another origin, a null origin and a near-miss`, async () => {
+        for (const origin of ['null', `${APP_ORIGIN}.evil.test`, `${APP_ORIGIN}/`]) {
+          const reply = await send(port, '/api/clients/3', { method, headers: { origin } });
+
+          assert.equal(reply.status, 403, `origin ${origin}`);
+        }
+        assert.equal(received.length, 0);
+      });
+
+      it(`lets ${method} through from the application's origin`, async () => {
+        const reply = await send(port, '/api/clients/3', { method, headers: fromApp });
+
+        assert.equal(reply.status, 200);
+        assert.equal(received[0]?.method, method);
+      });
+    }
+
+    it('lets reads through without an origin, as browsers omit it on same-origin reads', async () => {
+      const reply = await send(port, '/api/clients');
+
+      assert.equal(reply.status, 200);
+      assert.equal(received.length, 1);
+    });
+
+    it('refuses methods the API does not use', async () => {
+      for (const method of ['OPTIONS', 'TRACE']) {
+        const reply = await send(port, '/api/clients', { method, headers: fromApp });
+
+        assert.equal(reply.status, 405, method);
+      }
+      assert.equal(received.length, 0);
+    });
+
+    it('does not follow redirects sent by the API', async () => {
+      upstreamStatus = 302;
+
+      const reply = await send(port, '/api/clients');
+
+      assert.equal(reply.status, 302);
+      assert.equal(reply.headers.location, undefined);
+    });
+
     for (const path of [
       '/api//auth/login',
       '/api/auth/login/',

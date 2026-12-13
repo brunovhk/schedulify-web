@@ -292,6 +292,46 @@ describe('AppointmentListPage', () => {
     expect(list().request.params.keys()).toEqual(['page']);
   });
 
+  it('searches clients on the server and filters by the one chosen', async () => {
+    const { element, show, list, http, harness, settle } = await open();
+
+    await show([testAppointment]);
+    findInput(element, '#client').dispatchEvent(new Event('focus'));
+    findInput(element, '#client').value = 'jane';
+    findInput(element, '#client').dispatchEvent(new Event('input'));
+    // The search starts after the combobox's debounce.
+    let search = http.match((r) => r.url === '/api/clients');
+    for (let attempt = 0; attempt < 30 && search.length === 0; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      search = http.match((r) => r.url === '/api/clients');
+    }
+    expect(search).toHaveLength(1);
+    expect(search[0]?.request.params.get('search')).toBe('jane');
+    search[0]?.flush(pageOf([testClient]));
+    await settle();
+    pickSuggestion('Jane Doe');
+    await harness.fixture.whenStable();
+
+    const request = list();
+    expect([request.request.params.get('page'), request.request.params.get('client_id')]).toEqual([
+      '1',
+      String(testClient.id),
+    ]);
+    await show([testAppointment], {}, request);
+    expect(TestBed.inject(Router).url).toBe(`/appointments?client_id=${String(testClient.id)}`);
+  });
+
+  it('keeps the filter when the name of the chosen client cannot be loaded', async () => {
+    const { element, list, show, http, harness } = await open('/appointments?client_id=5');
+
+    await show([], {}, list());
+    http.expectOne('/api/clients/5').flush(null, { status: 404, statusText: 'x' });
+    await harness.fixture.whenStable();
+
+    expect(TestBed.inject(Router).url).toBe('/appointments?client_id=5');
+    expect(findInput(element, '#client').getAttribute('role')).toBe('combobox');
+  });
+
   it('starts from the filters in the URL, with the matching options selected', async () => {
     const { element, list, show, http, harness } = await open(
       '/appointments?provider_id=3&client_id=5&status=confirmed&date=2030-01-07',

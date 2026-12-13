@@ -187,6 +187,15 @@ describe('ConfirmDialog', () => {
     expect(element.querySelector('[role="alertdialog"]')).toBeNull();
   });
 
+  it('ignores keys while it is closed', async () => {
+    const { host } = await render();
+
+    const event = press('Escape');
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(host.cancelled).toBe(0);
+  });
+
   it('is labelled and starts on the safe choice', async () => {
     const { host, element, settle } = await render();
     button(element, 'Open').focus();

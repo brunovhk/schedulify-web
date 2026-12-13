@@ -1,4 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -15,9 +16,15 @@ describe('routes', () => {
       providers: [
         provideRouter(routes),
         provideHttpClient(),
+        provideHttpClientTesting(),
         {
           provide: AuthService,
-          useValue: { isAuthenticated, user: signal(testUser), isLoading: signal(false) },
+          useValue: {
+            isAuthenticated,
+            isAdmin: signal(true),
+            user: signal(testUser),
+            isLoading: signal(false),
+          },
         },
       ],
     });
@@ -33,6 +40,19 @@ describe('routes', () => {
       expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('Dashboard');
     },
   );
+
+  it.each([
+    ['/providers', 'Providers'],
+    ['/services', 'Services'],
+    ['/clients', 'Clients'],
+    ['/appointments', 'Appointments'],
+  ])('loads the %s feature on demand', async (url, heading) => {
+    isAuthenticated.set(true);
+    const harness = await RouterTestingHarness.create(url);
+
+    expect(TestBed.inject(Router).url).toBe(url);
+    expect(harness.routeNativeElement?.querySelector('h1')?.textContent.trim()).toBe(heading);
+  });
 
   it('asks guests to sign in', async () => {
     isAuthenticated.set(false);

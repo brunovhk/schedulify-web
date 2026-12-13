@@ -133,6 +133,60 @@ describe('Combobox', () => {
     expect(field().value).toBe('Rosie Hills');
   });
 
+  it('opens with the keyboard when it is closed and focused', async () => {
+    await create();
+    field().dispatchEvent(new Event('focus'));
+    await settle();
+    await press('Escape');
+    expect(field().getAttribute('aria-expanded')).toBe('false');
+
+    await press('ArrowUp');
+
+    expect(field().getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('highlights the option under the mouse and opens on a click in the field', async () => {
+    await create();
+    field().dispatchEvent(new Event('focus'));
+    await settle();
+    await press('Escape');
+
+    field().click();
+    await settle();
+    expect(field().getAttribute('aria-expanded')).toBe('true');
+
+    const options = document.querySelectorAll<HTMLElement>('[role=option]');
+    options[1]?.dispatchEvent(new MouseEvent('mousemove', { bubbles: true }));
+    await settle();
+
+    expect(field().getAttribute('aria-activedescendant')).toBe(options[1]?.id);
+    expect(options[1]?.getAttribute('aria-selected')).toBe('false');
+  });
+
+  it('closes when the user leaves the field and marks it as touched', async () => {
+    await create();
+    field().dispatchEvent(new Event('focus'));
+    await settle();
+    expect(fixture.componentInstance.control.touched).toBe(false);
+
+    field().dispatchEvent(new Event('blur'));
+    await settle();
+
+    expect(field().getAttribute('aria-expanded')).toBe('false');
+    expect(fixture.componentInstance.control.touched).toBe(true);
+  });
+
+  it('closes when the page is clicked elsewhere', async () => {
+    await create();
+    field().dispatchEvent(new Event('focus'));
+    await settle();
+
+    document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await settle();
+
+    expect(field().getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('closes on Escape and puts the chosen label back', async () => {
     await create();
     fixture.componentInstance.control.setValue(1);

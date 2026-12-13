@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const BASE_URL = process.env['E2E_BASE_URL'] ?? 'http://localhost:4200';
+const IN_CI = process.env['CI'] !== undefined && process.env['CI'] !== '';
 
 /**
  * End-to-end suite. It talks to the real API through the BFF, so it is deliberately not part of
@@ -13,8 +14,12 @@ export default defineConfig({
   globalTeardown: './global-teardown.ts',
   fullyParallel: false,
   workers: 1,
-  retries: 0,
-  reporter: [['list']],
+  forbidOnly: IN_CI,
+  // A retry in CI keeps one slow start from failing a run; locally a failure is shown as it is.
+  retries: IN_CI ? 1 : 0,
+  reporter: IN_CI
+    ? [['list'], ['html', { open: 'never', outputFolder: '../playwright-report' }]]
+    : [['list']],
   outputDir: './.results',
   use: {
     baseURL: BASE_URL,
@@ -39,7 +44,7 @@ export default defineConfig({
   webServer: {
     command: 'npm start',
     url: BASE_URL,
-    reuseExistingServer: true,
+    reuseExistingServer: !IN_CI,
     timeout: 120_000,
   },
 });
