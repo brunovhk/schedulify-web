@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/screenshots/cover.png" alt="Schedulify Web: scheduling for clinics and studios" width="860">
+</p>
+
 # Schedulify Web
 
 [![CI](https://github.com/brunovhk/schedulify-web/actions/workflows/ci.yml/badge.svg)](https://github.com/brunovhk/schedulify-web/actions/workflows/ci.yml)
@@ -10,13 +14,8 @@ dashboard of the day ahead. A small Node backend for frontend keeps the API toke
 browser.
 
 <p align="center">
-  <img src="docs/screenshots/dashboard-desktop.png" alt="Dashboard on desktop" width="900">
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/providers-desktop.png" alt="Providers list on desktop" height="360">
-  &nbsp;
-  <img src="docs/screenshots/client-form-mobile.png" alt="Client form on a phone" height="360">
+  <img src="docs/screenshots/appointment-new-desktop.png" alt="Booking form with a chosen time" width="420">
+  <img src="docs/screenshots/provider-schedule-desktop.png" alt="A provider's weekly working hours" width="420">
 </p>
 
 Built with Angular 22 (standalone components, signals, zoneless change detection, `OnPush`
