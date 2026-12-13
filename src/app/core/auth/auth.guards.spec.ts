@@ -1,9 +1,9 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import {
-  ActivatedRouteSnapshot,
   CanActivateFn,
   provideRouter,
+  Router,
   RouterStateSnapshot,
   UrlTree,
 } from '@angular/router';
@@ -11,6 +11,19 @@ import { NotificationService } from '../notifications/notification.service';
 import { adminGuard, authGuard, guestGuard } from './auth.guards';
 import { AuthService } from './auth.service';
 import { safeReturnUrl } from './return-url';
+
+/**
+ * Runs a guard with the router's own root snapshot and a router state for `url`, which is all
+ * the guards read.
+ */
+function runGuard(guard: CanActivateFn, url: string): ReturnType<CanActivateFn> {
+  const router = TestBed.inject(Router);
+  const state = Object.assign(Object.create(RouterStateSnapshot.prototype) as RouterStateSnapshot, {
+    url,
+  });
+
+  return TestBed.runInInjectionContext(() => guard(router.routerState.snapshot.root, state));
+}
 
 describe('auth guards', () => {
   const isAuthenticated = signal(false);
@@ -22,9 +35,7 @@ describe('auth guards', () => {
   });
 
   function run(guard: CanActivateFn, url: string): string | boolean {
-    const result = TestBed.runInInjectionContext(() =>
-      guard({} as ActivatedRouteSnapshot, { url } as RouterStateSnapshot),
-    );
+    const result = runGuard(guard, url);
 
     return result instanceof UrlTree ? result.toString() : result === true;
   }
@@ -54,9 +65,7 @@ describe('adminGuard', () => {
   });
 
   function run(): string | boolean {
-    const result = TestBed.runInInjectionContext(() =>
-      adminGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
-    );
+    const result = runGuard(adminGuard, '/providers/new');
 
     return result instanceof UrlTree ? result.toString() : result === true;
   }
