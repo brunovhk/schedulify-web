@@ -150,6 +150,22 @@ NODE_ENV=production APP_ORIGIN=https://schedulify.example.com npm run serve:prod
 
 Serve it over HTTPS, for example behind a reverse proxy that terminates TLS.
 
+### Docker
+
+The `Dockerfile` builds the SPA and runs the BFF, which also serves it, as an unprivileged user.
+It listens on `0.0.0.0:4000` inside the container.
+
+```bash
+docker build -t schedulify-web .
+docker run --rm -p 127.0.0.1:4000:4000 \
+  -e APP_ORIGIN=https://schedulify.example.com \
+  -e API_URL=http://schedulify-api.internal \
+  schedulify-web
+```
+
+`APP_ORIGIN` must match the address in the browser exactly, and `API_URL` should be reachable only
+from the container network.
+
 ## Scripts
 
 | Command                 | Description                                                    |

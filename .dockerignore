@@ -1,0 +1,12 @@
+.git
+.github
+node_modules
+dist
+coverage
+e2e
+test-results
+playwright-report
+docs
+.angular
+*.md
+!README.md
