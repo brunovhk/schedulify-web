@@ -35,6 +35,19 @@ test.describe('sign in', () => {
     await expect(page).toHaveURL(/\/login/);
   });
 
+  test('lists the demo accounts and signs in with one of them', async ({ page }) => {
+    await page.goto('/login');
+    await expect(page.getByRole('heading', { name: 'Try the demo' })).toBeVisible();
+    await expect(page.getByText(USERS.admin.email)).toBeVisible();
+
+    await page.getByRole('button', { name: 'Fill in the staff account' }).click();
+    await expect(page.getByLabel('Email')).toHaveValue(USERS.staff.email);
+    await expect(page.getByLabel('Password')).toHaveValue(USERS.staff.password);
+
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  });
+
   test('signs out from the account menu', async ({ page }) => {
     await page.goto('/login');
     await page.getByLabel('Email').fill(USERS.staff.email);

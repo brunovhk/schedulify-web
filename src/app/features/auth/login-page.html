@@ -26,3 +26,7 @@
     {{ isSubmitting() ? 'Signing in…' : 'Sign in' }}
   </button>
 </form>
+
+@if (demoAccess) {
+  <app-demo-access (picked)="fillIn($event)" />
+}

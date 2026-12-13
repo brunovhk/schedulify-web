@@ -10,6 +10,9 @@ import { applyServerErrors, revalidate } from '../../shared/forms/server-errors'
 import { AppButton } from '../../shared/ui/button';
 import { AppControl, FormField } from '../../shared/ui/form-field';
 import { readValidationErrors } from '../../shared/models/api.model';
+import { environment } from '../../../environments/environment';
+import { DemoAccess } from './demo-access';
+import { DemoAccount } from './demo-accounts';
 
 interface LoginForm {
   email: FormControl<string>;
@@ -18,7 +21,7 @@ interface LoginForm {
 
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule, FormField, AppControl, AppButton],
+  imports: [ReactiveFormsModule, FormField, AppControl, AppButton, DemoAccess],
   templateUrl: './login-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -29,6 +32,7 @@ export class LoginPage {
   private readonly notifications = inject(NotificationService);
 
   protected readonly isSubmitting = signal(false);
+  protected readonly demoAccess = environment.demoAccess;
   protected readonly form = new FormGroup<LoginForm>({
     email: new FormControl('', {
       nonNullable: true,
@@ -39,6 +43,11 @@ export class LoginPage {
       validators: [Validators.required, Validators.maxLength(255)],
     }),
   });
+
+  protected fillIn(account: DemoAccount): void {
+    this.notifications.clear();
+    this.form.reset({ email: account.email, password: account.password });
+  }
 
   protected submit(): void {
     // Server errors describe the previous attempt: the API reports wrong credentials under
