@@ -9,11 +9,11 @@ service scheduling API: providers, services, clients, working hours and appointm
 dashboard of the day ahead. A small Node backend for frontend keeps the API token out of the
 browser.
 
-![Dashboard on desktop](docs/screenshots/stage-6/after/dashboard-desktop.png)
+![Dashboard on desktop](docs/screenshots/dashboard-desktop.png)
 
-| Booking                                                                     | Appointments on a phone                                                 |
-| --------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| ![Booking form](docs/screenshots/stage-5/after/appointment-new-desktop.png) | ![Appointments](docs/screenshots/stage-5/after/appointments-mobile.png) |
+| Booking                                                       | Appointments on a phone                                   |
+| ------------------------------------------------------------- | --------------------------------------------------------- |
+| ![Booking form](docs/screenshots/appointment-new-desktop.png) | ![Appointments](docs/screenshots/appointments-mobile.png) |
 
 Built with Angular 22 (standalone components, signals, zoneless change detection, `OnPush`
 everywhere), strict TypeScript without `any`, typed reactive forms and Tailwind CSS 4.
@@ -244,8 +244,7 @@ Packages added for it, all pinned to exact versions:
 | `@playwright/test` (dev)             | End-to-end tests and screenshots                                     | Apache-2.0 |
 | `@axe-core/playwright` (dev)         | Automated accessibility checks                                       | MPL-2.0    |
 
-Screenshots of every screen at 390, 768 and 1280 px, before and after, are in
-`docs/screenshots/stage-5/`; the dashboard's are in `docs/screenshots/stage-6/`.
+Screenshots of every screen at 390, 768 and 1280 px are in `docs/screenshots/`.
 
 ## Dashboard data
 
