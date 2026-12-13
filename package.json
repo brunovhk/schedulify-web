@@ -1,6 +1,6 @@
 {
   "name": "schedulify-web",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "scripts": {
     "ng": "ng",
     "start": "concurrently -k -n bff,web \"npm:start:bff\" \"npm:start:web\"",
